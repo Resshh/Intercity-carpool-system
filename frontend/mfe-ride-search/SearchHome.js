@@ -48,7 +48,7 @@ export default function SearchHome({ nav }) {
 
         <Features />
 
-        <Card onPress={() => nav.tab('publish')} style={{ backgroundColor: colors.primarySoft }}>
+        <Card onPress={() => nav.tab('publish')} style={{ backgroundColor: colors.accent }}>
           <H2>Driving somewhere?</H2>
           <P>{me?.driver?.status === 'verified' ? 'Offer your empty seats and split fuel & tolls fairly.' : 'Get verified once, then offer your empty seats.'}</P>
         </Card>
@@ -58,7 +58,7 @@ export default function SearchHome({ nav }) {
         onPress={() => nav.go('assistant')}
         accessibilityRole="button"
         accessibilityLabel="Open AI trip assistant"
-        style={{ position: 'absolute', right: 20, bottom: 20, backgroundColor: colors.primary, borderRadius: 28, paddingHorizontal: 18, height: 56, justifyContent: 'center', ...shadow }}
+        style={{ position: 'absolute', right: 20, bottom: 20, backgroundColor: colors.primary, borderRadius: 28, paddingHorizontal: 18, height: 56, justifyContent: 'center', borderWidth: 2, borderColor: colors.ink, ...shadow }}
       >
         <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>✨ Ask AI</Text>
       </Pressable>

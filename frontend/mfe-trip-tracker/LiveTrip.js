@@ -69,7 +69,7 @@ export default function LiveTrip({ params }) {
         ) : null}
       </View>
 
-      <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 10, ...shadow, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+      <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10, borderWidth: 2, borderBottomWidth: 0, borderColor: colors.ink, ...shadow, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <Row>
           <H2 style={{ flex: 1 }}>{trip.origin} → {trip.destination}</H2>
           <Badge text={trip.status} color={trip.status === 'active' ? colors.success : colors.muted} bg={colors.bgSoft} />

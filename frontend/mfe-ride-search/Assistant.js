@@ -66,7 +66,7 @@ export default function Assistant({ nav, params }) {
           <View key={i} style={{ alignItems: m.from === 'me' ? 'flex-end' : 'flex-start', gap: 8 }}>
             <View
               style={{
-                maxWidth: '85%', padding: 12, borderRadius: 16,
+                maxWidth: '85%', padding: 12, borderRadius: 18, borderWidth: 2, borderColor: colors.ink, boxShadow: `3px 3px 0px ${colors.ink}`,
                 backgroundColor: m.from === 'me' ? colors.primary : m.error ? colors.dangerSoft : colors.bg,
                 borderBottomRightRadius: m.from === 'me' ? 4 : 16, borderBottomLeftRadius: m.from === 'me' ? 16 : 4,
               }}
@@ -76,7 +76,7 @@ export default function Assistant({ nav, params }) {
             {m.results?.length ? (
               <View style={{ width: '100%', gap: 8 }}>
                 <Row style={{ flexWrap: 'wrap' }}>
-                  {m.results.map((r, j) => <Badge key={j} text={`🛠 ${r.tool}`} color={colors.muted} bg={colors.border} />)}
+                  {m.results.map((r, j) => <Badge key={j} text={`🛠 ${r.tool}`} />)}
                 </Row>
                 {m.results.map((r, j) => <ToolResult key={j} r={r} nav={nav} />)}
               </View>
@@ -86,7 +86,7 @@ export default function Assistant({ nav, params }) {
         {busy ? <Loading /> : null}
         {msgs.length === 1 ? EXAMPLES.map((e) => <Button key={e} small variant="ghost" title={e} onPress={() => send(e)} />) : null}
       </ScrollView>
-      <Row style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+      <Row style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 2, borderColor: colors.ink, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <View style={{ flex: 1 }}>
           <Input placeholder='Ask anything… say "yes" to confirm a booking' value={text} onChangeText={setText} onSubmitEditing={() => send()} returnKeyType="send" />
         </View>

@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0F766E",
+        "backgroundColor": "#C2410C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -21,7 +21,7 @@
       "favicon": "./assets/favicon.png",
       "name": "RideSync — Share the Ride. Split the Cost.",
       "shortName": "RideSync",
-      "themeColor": "#0F766E",
+      "themeColor": "#C2410C",
       "bundler": "metro",
       "output": "single"
     },

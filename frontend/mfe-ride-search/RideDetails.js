@@ -129,7 +129,7 @@ export default function RideDetails({ nav, params }) {
           </>
         )}
       </Screen>
-      <View style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border, gap: 6 }}>
+      <View style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 2, borderColor: colors.ink, gap: 6 }}>
         <ErrorText error={booking.error} />
         {ride.isMine ? (
           <Notice>This is your ride — you can't book a seat on it.</Notice>

@@ -6,6 +6,7 @@ export const MAP_HTML = `<!DOCTYPE html><html><head>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>html,body,#m{margin:0;height:100%;font-family:system-ui,sans-serif}.leaflet-tooltip{font-size:12px}</style>
 </head><body><div id="m"></div><script>
+document.body.style.background = '#FFF7ED';
 var map = L.map('m').setView([10.2, 76.5], 7);
 // Standard OpenStreetMap tiles: free, no API key (fair use, attribution required).
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -15,11 +16,11 @@ function update(d) {
   layer.clearLayers();
   var pts = [];
   (d.routes || []).forEach(function (r) {
-    L.polyline(r.points, { color: r.color || '#0F766E', weight: r.weight || 5, opacity: r.opacity || 0.9, dashArray: r.dashed ? '6 8' : null }).addTo(layer);
+    L.polyline(r.points, { color: r.color || '#C2410C', weight: r.weight || 5, opacity: r.opacity || 0.9, dashArray: r.dashed ? '6 8' : null }).addTo(layer);
     pts = pts.concat(r.points);
   });
   (d.markers || []).forEach(function (m) {
-    var c = L.circleMarker([m.lat, m.lng], { radius: m.radius || 6, color: '#fff', weight: 2, fillColor: m.color || '#0F766E', fillOpacity: 1 }).addTo(layer);
+    var c = L.circleMarker([m.lat, m.lng], { radius: m.radius || 6, color: '#1C1917', weight: 2, fillColor: m.color || '#F97316', fillOpacity: 1 }).addTo(layer);
     if (m.label) c.bindTooltip(m.label, { direction: 'top', permanent: !!m.permanent });
     pts.push([m.lat, m.lng]);
   });

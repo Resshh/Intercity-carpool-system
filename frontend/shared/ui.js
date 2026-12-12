@@ -1,7 +1,7 @@
 // RideSync UI kit shared by the shell and every MFE.
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, shadow } from './theme';
+import { colors, radius, shadow, shadowSm, inked } from './theme';
 
 // ---------- formatting ----------
 export const time = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -49,8 +49,8 @@ export function Card({ children, style, onPress }) {
 // ---------- controls ----------
 const variants = {
   primary: { bg: colors.primary, fg: '#fff' },
-  accent: { bg: colors.accent, fg: colors.text },
-  ghost: { bg: colors.bgSoft, fg: colors.primary },
+  accent: { bg: colors.accent, fg: colors.ink },
+  ghost: { bg: colors.bg, fg: colors.ink },
   danger: { bg: colors.danger, fg: '#fff' },
 };
 
@@ -62,7 +62,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
       onPress={off ? undefined : onPress}
       accessibilityRole="button"
       accessibilityState={{ disabled: off }}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: v.bg, opacity: off ? 0.5 : pressed ? 0.85 : 1 }, style]}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: v.bg, opacity: off ? 0.5 : 1 }, pressed && !off ? s.pressed : null, style]}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : <Text style={[s.btnText, small && { fontSize: 14 }, { color: v.fg }]}>{title}</Text>}
     </Pressable>
@@ -79,12 +79,12 @@ export function Input({ label, style, ...props }) {
 }
 
 export const Chip = ({ label, onPress, active }) => (
-  <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: colors.primary, borderColor: colors.primary }]} accessibilityRole="button">
-    <Text style={{ color: active ? '#fff' : colors.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+  <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: colors.accent }]} accessibilityRole="button">
+    <Text style={{ color: colors.ink, fontWeight: active ? '800' : '600', fontSize: 14 }}>{label}</Text>
   </Pressable>
 );
 
-export const Badge = ({ text, color = colors.primary, bg = colors.primarySoft }) => (
+export const Badge = ({ text, color = colors.ink, bg = colors.accentSoft }) => (
   <View style={[s.badge, { backgroundColor: bg }]}>
     <Text style={{ color, fontSize: 12, fontWeight: '700' }}>{text}</Text>
   </View>
@@ -93,23 +93,23 @@ export const Verified = () => <Badge text="✓ Verified" />;
 
 export const ErrorText = ({ error }) => (error ? <Text style={s.error}>{error.message || String(error)}</Text> : null);
 export const Notice = ({ children, tone = 'info' }) => (
-  <View style={[s.notice, tone === 'warn' && { backgroundColor: colors.accentSoft }, tone === 'danger' && { backgroundColor: colors.dangerSoft }]}>
+  <View style={[s.notice, tone === 'warn' && { backgroundColor: colors.primarySoft }, tone === 'danger' && { backgroundColor: colors.dangerSoft }]}>
     <Text style={{ color: colors.text, fontSize: 14 }}>{children}</Text>
   </View>
 );
 export const Loading = () => <ActivityIndicator style={{ margin: 24 }} color={colors.primary} />;
 export const Progress = ({ value }) => (
   <View style={s.progress}>
-    <View style={{ width: `${Math.round(value * 100)}%`, height: '100%', backgroundColor: colors.primary, borderRadius: 3 }} />
+    <View style={{ width: `${Math.round(value * 100)}%`, height: '100%', backgroundColor: colors.accent, borderRadius: 5 }} />
   </View>
 );
 
 export const Logo = ({ size = 28 }) => (
   <Row gap={8}>
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: size * 0.5, height: 3, backgroundColor: colors.accent, borderRadius: 2, transform: [{ rotate: '-35deg' }] }} />
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.tangerine, ...inked, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size * 0.5, height: 4, backgroundColor: colors.accent, borderRadius: 2, transform: [{ rotate: '-35deg' }] }} />
     </View>
-    <Text style={{ fontSize: size * 0.8, fontWeight: '800', color: colors.primary, letterSpacing: -0.5 }}>RideSync</Text>
+    <Text style={{ fontSize: size * 0.8, fontWeight: '900', color: colors.ink, letterSpacing: -0.5 }}>RideSync</Text>
   </Row>
 );
 
@@ -139,7 +139,7 @@ export function Timeline({ points }) {
         <View key={`${p.name}-${i}`} style={{ flexDirection: 'row', minHeight: i === points.length - 1 ? 0 : 44 }}>
           <Text style={{ width: 52, fontWeight: '700', color: colors.text }}>{p.time ? time(p.time) : ''}</Text>
           <View style={{ width: 18, alignItems: 'center' }}>
-            <View style={[s.dot, (i === 0 || i === points.length - 1) && { backgroundColor: colors.primary }]} />
+            <View style={[s.dot, (i === 0 || i === points.length - 1) && { backgroundColor: colors.tangerine }]} />
             {i < points.length - 1 ? <View style={s.line} /> : null}
           </View>
           <View style={{ flex: 1, paddingBottom: 12 }}>
@@ -156,8 +156,8 @@ const luggageIcon = { small: '🎒', medium: '🧳', large: '🧳🧳' };
 export const Luggage = ({ size }) => <Text style={{ color: colors.muted, fontSize: 13 }}>{luggageIcon[size] || '🎒'} {size}</Text>;
 
 export const Avatar = ({ name = '?', size = 32 }) => (
-  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontWeight: '800', color: colors.text }}>{name[0]?.toUpperCase()}</Text>
+  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+    <Text style={{ fontWeight: '900', color: colors.ink }}>{name[0]?.toUpperCase()}</Text>
   </View>
 );
 
@@ -174,7 +174,9 @@ export function TripCard({ ride, onPress }) {
             ]}
           />
         </View>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }}>{money(ride.pricePerSeat)}</Text>
+        <View style={{ backgroundColor: colors.accent, ...inked, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, ...shadowSm }}>
+          <Text style={{ fontSize: 18, fontWeight: '900', color: colors.ink }}>{money(ride.pricePerSeat)}</Text>
+        </View>
       </Row>
       <View style={s.divider} />
       <Row style={{ flexWrap: 'wrap' }}>
@@ -193,22 +195,23 @@ export function TripCard({ ride, onPress }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgSoft },
   inner: { width: '100%', alignSelf: 'center', padding: 16, gap: 14 },
-  h1: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
-  h2: { fontSize: 19, fontWeight: '800', color: colors.text },
+  h1: { fontSize: 30, fontWeight: '900', color: colors.ink, letterSpacing: -0.8 },
+  h2: { fontSize: 19, fontWeight: '900', color: colors.ink },
   p: { fontSize: 16, color: colors.text, lineHeight: 22 },
   label: { fontSize: 14, fontWeight: '600', color: colors.muted },
-  card: { backgroundColor: colors.bg, borderRadius: radius, padding: 16, ...shadow },
-  btn: { minHeight: 48, borderRadius: 24, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: colors.bg, borderRadius: radius, padding: 16, ...inked, ...shadow },
+  btn: { minHeight: 48, borderRadius: 24, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', ...inked, ...shadowSm },
+  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: '0px 0px 0px #1C1917' },
   btnSmall: { minHeight: 44, paddingHorizontal: 14 },
-  btnText: { fontSize: 16, fontWeight: '700' },
-  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg, paddingHorizontal: 14, fontSize: 16, color: colors.text },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  btnText: { fontSize: 16, fontWeight: '800' },
+  input: { minHeight: 48, borderRadius: 14, ...inked, backgroundColor: colors.bg, paddingHorizontal: 14, fontSize: 16, color: colors.text },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.bg },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1.5, borderColor: colors.ink },
   error: { color: colors.danger, fontSize: 14 },
-  notice: { backgroundColor: colors.primarySoft, padding: 12, borderRadius: 12 },
-  progress: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden' },
-  suggest: { paddingVertical: 12, paddingHorizontal: 14, backgroundColor: colors.bg, borderBottomWidth: 1, borderColor: colors.border },
-  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.bg, marginTop: 4 },
-  line: { flex: 1, width: 2, backgroundColor: colors.primary, marginVertical: 2 },
+  notice: { backgroundColor: colors.accentSoft, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.ink },
+  progress: { height: 10, backgroundColor: colors.bg, borderRadius: 5, overflow: 'hidden', borderWidth: 1.5, borderColor: colors.ink },
+  suggest: { paddingVertical: 12, paddingHorizontal: 14, backgroundColor: colors.bg, borderWidth: 1.5, borderTopWidth: 0, borderColor: colors.ink },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.bg, marginTop: 4 },
+  line: { flex: 1, width: 2, backgroundColor: colors.ink, marginVertical: 2 },
   divider: { height: 1, backgroundColor: colors.border },
 });

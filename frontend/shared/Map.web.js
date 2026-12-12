@@ -13,7 +13,7 @@ export default function Map({ height = 260, routes, markers, car }) {
       title="Route map"
       srcDoc={MAP_HTML}
       onLoad={send}
-      style={{ border: 0, width: '100%', height, borderRadius: 14, display: 'block' }}
+      style={{ border: '2px solid #1C1917', boxSizing: 'border-box', width: '100%', height, borderRadius: 18, display: 'block', boxShadow: '4px 4px 0px #1C1917' }}
     />
   );
 }

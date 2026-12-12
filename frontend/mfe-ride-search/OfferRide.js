@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { api, useLoad, useSession, Map, Screen, Card, H1, H2, P, Row, Chip, Button, Input, TownInput, Progress, Loading, ErrorText, Notice, Badge, money, isoDate, colors } from '@ridesync/shared';
 
 const STEPS = ['Leaving from', 'Going to', 'Choose your route', 'Pickup & drop-off stops', 'When are you leaving?', 'Seats & luggage', 'Price per km', 'Ready to publish'];
-const ROUTE_COLORS = [colors.primary, colors.accent, '#6366F1'];
+const ROUTE_COLORS = [colors.primary, colors.success, '#6366F1'];
 
 export default function OfferRide({ nav }) {
   const { me } = useSession();
@@ -186,7 +186,7 @@ export default function OfferRide({ nav }) {
         {state.busy ? <Loading /> : null}
         <ErrorText error={state.error} />
       </Screen>
-      <Row style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
+      <Row style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 2, borderColor: colors.ink, justifyContent: 'center' }}>
         {step > 0 ? <Button variant="ghost" title="Back" onPress={() => setStep(step - 1)} /> : null}
         {step < STEPS.length - 1 ? (
           <Button title="Continue" onPress={() => setStep(step + 1)} disabled={!canNext || state.busy} style={{ flex: 1, maxWidth: 400 }} />

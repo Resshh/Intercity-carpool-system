@@ -1,9 +1,9 @@
 // RideSync shell: auth, route guards, navigation and tab bar. Composes the MFE packages at build time.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Platform, Pressable, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { api, connectSocket, setToken, setUnauthorizedHandler, tokenStore, SessionContext, Loading, Logo, colors, shadow } from '@ridesync/shared';
+import { api, connectSocket, setToken, setUnauthorizedHandler, tokenStore, SessionContext, Loading, Logo, colors, shadow, shadowSm } from '@ridesync/shared';
 import * as rideSearch from '@ridesync/mfe-ride-search';
 import * as tripTracker from '@ridesync/mfe-trip-tracker';
 import * as driverWallet from '@ridesync/mfe-driver-wallet';
@@ -54,6 +54,7 @@ function Shell() {
   const [stack, setStack] = useState([{ name: 'search', params: {} }]);
   const [toast, setToast] = useState(null);
   const [unread, setUnread] = useState(0);
+  const wide = useWindowDimensions().width >= 760;
 
   const refreshMe = useCallback(() => api('/me').then(setMe), []);
   const logout = useCallback(async () => {
@@ -136,17 +137,43 @@ function Shell() {
   return (
     <SessionContext.Provider value={session}>
       <View style={{ flex: 1, backgroundColor: colors.bgSoft }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, height: 56, backgroundColor: colors.bg, borderBottomWidth: 1, borderColor: colors.border }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, height: 64, backgroundColor: colors.bg, borderBottomWidth: 2, borderColor: colors.ink }}>
           {stack.length > 1 ? (
             <>
-              <Pressable onPress={nav.back} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 22, color: colors.primary }}>←</Text>
+              <Pressable onPress={nav.back} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 18, fontWeight: '900', color: colors.ink }}>←</Text>
               </Pressable>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{resolve(top, me).title}</Text>
+              <Text style={{ fontSize: 18, fontWeight: '900', color: colors.ink }} numberOfLines={1}>{resolve(top, me).title}</Text>
             </>
           ) : (
             <Logo size={26} />
           )}
+          <View style={{ flex: 1 }} />
+          {wide
+            ? tabs.map(([name, icon, label]) => {
+                const active = stack[0].name === name;
+                const cta = name === 'publish';
+                return (
+                  <Pressable
+                    key={name}
+                    onPress={() => (name === 'inbox' && setUnread(0), nav.tab(name))}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    style={{
+                      minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', borderWidth: 1.5,
+                      borderColor: active || cta ? colors.ink : 'transparent',
+                      backgroundColor: cta ? colors.primary : active ? colors.accent : 'transparent',
+                      ...(cta && shadowSm),
+                    }}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: cta ? '#fff' : colors.ink }}>
+                      {icon} {cta ? 'Post a ride' : label}
+                      {name === 'inbox' && unread ? <Text style={{ color: colors.danger }}> {unread}</Text> : null}
+                    </Text>
+                  </Pressable>
+                );
+              })
+            : null}
         </View>
 
         {stack.map((entry, i) => {
@@ -159,31 +186,35 @@ function Shell() {
           );
         })}
 
-        <View style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border }} accessibilityRole="tablist">
-          {tabs.map(([name, icon, label]) => {
-            const active = stack[0].name === name;
-            return (
-              <Pressable
-                key={name}
-                onPress={() => (name === 'inbox' && setUnread(0), nav.tab(name))}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={{ flex: 1, alignItems: 'center', paddingVertical: 8, minHeight: 56 }}
-              >
-                <Text style={{ fontSize: 20 }}>
-                  {icon}
-                  {name === 'inbox' && unread ? <Text style={{ fontSize: 12, color: colors.danger, fontWeight: '800' }}> {unread}</Text> : null}
-                </Text>
-                <Text style={{ fontSize: 12, fontWeight: active ? '800' : '500', color: active ? colors.primary : colors.muted }}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {!wide ? (
+          <View style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 2, borderColor: colors.ink, paddingHorizontal: 4 }} accessibilityRole="tablist">
+            {tabs.map(([name, icon, label]) => {
+              const active = stack[0].name === name;
+              return (
+                <Pressable
+                  key={name}
+                  onPress={() => (name === 'inbox' && setUnread(0), nav.tab(name))}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  style={{ flex: 1, alignItems: 'center', paddingVertical: 6, minHeight: 56 }}
+                >
+                  <View style={{ paddingHorizontal: 14, paddingVertical: 2, borderRadius: 14, borderWidth: 1.5, borderColor: active ? colors.ink : 'transparent', backgroundColor: active ? colors.accent : 'transparent' }}>
+                    <Text style={{ fontSize: 18 }}>
+                      {icon}
+                      {name === 'inbox' && unread ? <Text style={{ fontSize: 12, color: colors.danger, fontWeight: '900' }}> {unread}</Text> : null}
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 12, fontWeight: active ? '900' : '600', color: active ? colors.ink : colors.muted }}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         {toast ? (
           <Pressable
             onPress={() => (setToast(null), setUnread(0), nav.tab('inbox'))}
-            style={{ position: 'absolute', top: 64, left: 12, right: 12, maxWidth: 560, alignSelf: 'center', backgroundColor: colors.text, borderRadius: 14, padding: 14, ...shadow }}
+            style={{ position: 'absolute', top: 64, left: 12, right: 12, maxWidth: 560, alignSelf: 'center', backgroundColor: colors.ink, borderRadius: 16, padding: 14, borderWidth: 2, borderColor: colors.accent, ...shadow }}
           >
             <Text style={{ color: '#fff', fontWeight: '800' }}>{toast.title}</Text>
             <Text style={{ color: '#E2E8F0' }}>{toast.body}</Text>
@@ -197,7 +228,7 @@ function Shell() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgSoft }}>
         <StatusBar style="dark" />
         <Shell />
       </SafeAreaView>
