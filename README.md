@@ -40,6 +40,7 @@ cp .env.example .env
 
 Fill in `.env`:
 
+- `DEMO_PASSWORD`: password for all seeded demo accounts (8+ characters).
 - `JWT_SECRET`: any long random string.
 - `ENCRYPTION_KEY`: 64 hex characters. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 - `GEMINI_API_KEY` (optional, free): go to <https://aistudio.google.com>, choose **Get API key**, then **Create API key**. Without it, the AI endpoints return a clear 503 and everything else still works.
@@ -52,7 +53,7 @@ npm run seed         # demo users, rides, bookings (dates are relative to today)
 npm run dev:bff      # BFF on http://localhost:4000
 npm run web          # Expo web on http://localhost:8081
 npm run dev:app      # Expo dev server: scan the QR code with Expo Go on Android
-npm run sim -- --ride <id> [--offroute]   # replay GPS for a ride (driver login is automatic)
+npm run sim -- --ride <id> [--offroute]   # replay GPS for a ride (logs in as arun@ridesync.demo; --email for another driver)
 ```
 
 | UI | URL |
@@ -64,18 +65,11 @@ npm run sim -- --ride <id> [--offroute]   # replay GPS for a ride (driver login 
 | Redpanda Console (Kafka topics) | http://localhost:8085 |
 | Debezium Connect | http://localhost:8083/connectors |
 
-## Demo accounts (OTP is always `123456`; the login screen has one-tap buttons)
+## Accounts
 
-| Phone | Name | Role |
-|---|---|---|
-| 9000000001 | Meera Nair | Admin |
-| 9000000002 | Arun Kumar | Verified driver |
-| 9000000003 | Priya Menon | Verified driver |
-| 9000000004 | Rahul Varghese | Verified driver |
-| 9000000005 | Fathima Rasheed | Verified driver |
-| 9000000006 | Anu Thomas | Passenger |
-| 9000000007 | Joseph Mathew | Passenger (use him for the verification demo) |
-| 9000000008 | Divya Pillai | Verified driver |
+Log in with **email + password**, or sign up from the navbar. Passwords are hashed with scrypt.
+`npm run seed` creates 8 demo users (`<firstname>@ridesync.demo`: an admin, verified drivers and passengers), all with the password from `DEMO_PASSWORD` in `.env`.
+The account list is kept outside the repo, not in git.
 
 ## Where each judged area lives
 
@@ -96,4 +90,4 @@ Tests: `npm test` (fare split and auth guards). Lint: `npm run lint`.
 
 More: [architecture](docs/architecture.md) · [demo script](docs/demo-script.md) · [PPT outline](docs/ppt-outline.md)
 
-Mocked on purpose: payments (escrow is a database state machine), OTP (`123456`), GPS (simulator), and the licence check (SOAP mock: a licence ending in an even digit is valid).
+Mocked on purpose: payments (escrow is a database state machine), GPS (simulator), and the licence check (SOAP mock: a licence ending in an even digit is valid).

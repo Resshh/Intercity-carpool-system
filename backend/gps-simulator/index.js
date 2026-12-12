@@ -1,4 +1,4 @@
-// Usage: npm run sim -- --ride 8 [--phone 9000000002] [--offroute] [--km 1.5] [--every 2000]
+// Usage: npm run sim -- --ride 8 [--email arun@ridesync.demo] [--offroute] [--km 1.5] [--every 2000]
 // Logs in as the driver, starts the ride, then posts a GPS point every 2 s along the planned route.
 // --offroute bends the car ~4 km away from the route for a while (triggers the deviation alert).
 import { parseArgs } from 'node:util';
@@ -6,7 +6,8 @@ import { parseArgs } from 'node:util';
 const { values: a } = parseArgs({
   options: {
     ride: { type: 'string' },
-    phone: { type: 'string', default: '9000000002' },
+    email: { type: 'string', default: 'arun@ridesync.demo' },
+    password: { type: 'string', default: process.env.DEMO_PASSWORD },
     api: { type: 'string', default: process.env.API_URL || 'http://localhost:4000' },
     offroute: { type: 'boolean', default: false },
     km: { type: 'string', default: '1.5' }, // km travelled per tick (sped up for demos)
@@ -26,7 +27,8 @@ const call = async (path, opts = {}, token) => {
   return data;
 };
 
-const { token } = await call('/auth/verify-otp', { method: 'POST', body: { phone: a.phone, otp: '123456' } });
+if (!a.password) throw new Error('Set DEMO_PASSWORD in .env or pass --password');
+const { token } = await call('/auth/login', { method: 'POST', body: { email: a.email, password: a.password } });
 const live = await call(`/rides/${a.ride}/live`, {}, token);
 if (live.status === 'scheduled') await call(`/rides/${a.ride}/start`, { method: 'POST' }, token);
 console.log(`Driving ride #${a.ride}: ${live.origin} -> ${live.destination} (${live.polyline.length} route points)`);

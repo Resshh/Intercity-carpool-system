@@ -64,11 +64,13 @@ function Shell() {
     setStack([{ name: 'search', params: {} }]);
   }, []);
   const login = useCallback(
-    async (t) => {
+    async (t, pendingSearch) => {
       await tokenStore.set(t);
       setToken(t);
       setTok(t);
       await refreshMe();
+      // Searched before logging in? Go straight to those results.
+      setStack([{ name: 'search', params: {} }, ...(pendingSearch ? [{ name: 'results', params: pendingSearch }] : [])]);
     },
     [refreshMe],
   );

@@ -28,5 +28,5 @@
 17. **Area 8: Observability.** Dashboard screenshot and the 4 alert rules (deviation, SOS, BFF down, 5xx > 5%).
 18. **Area 9: Deployment & scaling.** K8s, HPA + KEDA on Kafka lag, read replicas, multi-region active-active, CDN, failover (diagrams from `deployment.md`).
 19. **Area 10: Legacy integration.** Anti-corruption layer, VPN/mTLS, async via Kafka, retry, circuit breaker (diagrams from `legacy-integration.md`).
-20. **What's mocked and what's next.** Payments (UPI escrow via a PSP), real OTP (SMS provider), real GPS from the driver app, Re.Pack federation, women-only rides, carbon savings.
+20. **What's mocked and what's next.** Payments (UPI escrow via a PSP), phone OTP or 2FA on top of passwords, real GPS from the driver app, Re.Pack federation, women-only rides, carbon savings.
 21. **Thank you / Q&A.** Repo link and the demo accounts.

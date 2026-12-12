@@ -13,3 +13,6 @@ export const screens = {
   publish: { component: OfferRide, title: 'Offer a ride', guard: 'verifiedDriver' },
   assistant: { component: Assistant, title: 'AI trip assistant' },
 };
+
+// Also used by the shell's logged-out landing page.
+export { Hero, SearchBar, Features } from './SearchHero';

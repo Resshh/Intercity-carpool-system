@@ -14,7 +14,7 @@
     "dev:bff": "npm -w backend/bff run dev",
     "dev:app": "npm -w frontend/shell run start",
     "web": "npm -w frontend/shell run web",
-    "sim": "node backend/gps-simulator/index.js",
+    "sim": "node --env-file=.env backend/gps-simulator/index.js",
     "lint": "eslint .",
     "test": "npm -w backend/bff test"
   },

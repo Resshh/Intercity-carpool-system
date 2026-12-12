@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { one, q, mongo, tx } from '../db.js';
 import { requireVerifiedDriver, requireRideDriver, signShareToken } from '../auth.js';
 import { parse, id, townName, HttpError, etaAt } from '../http.js';
-import { towns, routeOptions } from '../routing.js';
+import { routeOptions } from '../routing.js';
 import { searchRides, driverRatings } from '../search.js';
 import { bookSeat, stopOf } from '../booking-ops.js';
 import { loadRide, canViewRide, activeBookings } from '../rides-store.js';
@@ -14,7 +14,6 @@ import { produce, T } from '../kafka.js';
 const r = Router();
 const asDriver = requireRideDriver(loadRide);
 
-r.get('/towns', (_req, res) => res.json(towns.map((t) => t.name).sort()));
 
 r.get('/routes/options', async (req, res) => {
   const { from, to } = parse(z.object({ from: townName, to: townName }), req.query);

@@ -10,7 +10,7 @@ const r = Router();
 r.get('/me', async (req, res) => {
   const d = await one('SELECT * FROM driver_profiles WHERE user_id = $1', [req.user.id]);
   res.json({
-    id: req.user.id, name: req.user.name, phone: req.user.phone, isAdmin: req.user.is_admin,
+    id: req.user.id, name: req.user.name, email: req.user.email, isAdmin: req.user.is_admin,
     driver: d && {
       status: d.status, rejectReason: d.reject_reason, license: mask(d.license_last4), vehicle: mask(d.vehicle_last4),
       vehicleModel: d.vehicle_model, seatsTotal: d.seats_total, luggageCapacity: d.luggage_capacity,

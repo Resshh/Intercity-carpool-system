@@ -11,6 +11,7 @@ import { requireAuth, requireAdmin, verifyShareToken } from './auth.js';
 import { loadUser } from './rides-store.js';
 import { emitTo } from './realtime.js';
 import { HttpError } from './http.js';
+import { towns } from './routing.js';
 import authRoutes from './routes/auth.js';
 import rideRoutes, { liveData } from './routes/rides.js';
 import bookingRoutes from './routes/bookings.js';
@@ -62,6 +63,9 @@ export function createApp() {
     log.warn({ alerts: req.body?.alerts?.map((a) => a.labels?.alertname) }, 'Grafana alert received');
     res.json({ ok: true });
   });
+
+  // Public: town names for the search box on the logged-out home page.
+  app.get('/towns', (_req, res) => res.json(towns.map((t) => t.name).sort()));
 
   // ---- Everything below requires login ----
   app.use(requireAuth(loadUser));

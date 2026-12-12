@@ -52,7 +52,7 @@ function Users() {
             {u.driver_status ? <Badge text={`driver: ${u.driver_status}`} color={u.driver_status === 'verified' ? colors.primary : colors.text} bg={u.driver_status === 'verified' ? colors.primarySoft : colors.accentSoft} /> : null}
             {u.is_blocked ? <Badge text="blocked" color={colors.danger} bg={colors.dangerSoft} /> : null}
           </Row>
-          <P muted style={{ fontSize: 14 }}>{u.phone} · {u.rides_offered} rides offered · {u.bookings_made} bookings</P>
+          <P muted style={{ fontSize: 14 }}>{u.email} · {u.rides_offered} rides offered · {u.bookings_made} bookings</P>
           {!u.is_admin ? (
             <Row style={{ flexWrap: 'wrap' }}>
               <Button small variant={u.is_blocked ? 'ghost' : 'danger'} title={u.is_blocked ? 'Unblock' : 'Block'} onPress={() => act(u, u.is_blocked ? 'unblock' : 'block')} />

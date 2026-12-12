@@ -5,25 +5,22 @@ import { encrypt, last4 } from '../src/crypto.js';
 import { routeOptions } from '../src/routing.js';
 import { bookSeat } from '../src/booking-ops.js';
 import { defaultFuelCostPerKm } from '../src/fare.js';
+import { hashPassword } from '../src/auth.js';
+
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
+if (!DEMO_PASSWORD || DEMO_PASSWORD.length < 8) throw new Error('Set DEMO_PASSWORD (8+ chars) in .env before seeding');
 
 await initStores();
 await pool.query('TRUNCATE detour_requests, escrow_payments, bookings, rides, driver_profiles, users RESTART IDENTITY CASCADE');
 for (const c of ['gps_logs', 'reviews', 'alerts', 'notifications', 'ai_conversations']) await mongo.collection(c).deleteMany({});
 await redis.flushdb();
 
-const users = [
-  ['Meera Nair', '9000000001', true],
-  ['Arun Kumar', '9000000002'],
-  ['Priya Menon', '9000000003'],
-  ['Rahul Varghese', '9000000004'],
-  ['Fathima Rasheed', '9000000005'],
-  ['Anu Thomas', '9000000006'],
-  ['Joseph Mathew', '9000000007'],
-  ['Divya Pillai', '9000000008'],
-];
+const users = [['Meera Nair', true], ['Arun Kumar'], ['Priya Menon'], ['Rahul Varghese'], ['Fathima Rasheed'], ['Anu Thomas'], ['Joseph Mathew'], ['Divya Pillai']];
+const emailOf = (name) => `${name.split(' ')[0].toLowerCase()}@ridesync.demo`;
+const pwHash = hashPassword(DEMO_PASSWORD); // ponytail: one shared demo password, one hash
 const U = {};
-for (const [name, phone, admin] of users)
-  U[name.split(' ')[0]] = (await one('INSERT INTO users (name, phone, is_admin) VALUES ($1,$2,$3) RETURNING *', [name, phone, Boolean(admin)]));
+for (const [name, admin] of users)
+  U[name.split(' ')[0]] = await one('INSERT INTO users (name, email, password_hash, is_admin) VALUES ($1,$2,$3,$4) RETURNING *', [name, emailOf(name), pwHash, Boolean(admin)]);
 
 const drivers = [
   ['Arun', 'KL07 2015 0012344', 'KL 01 AB 1234', 'Maruti Swift Dzire', 4, 'medium', false],
@@ -83,6 +80,6 @@ await mongo.collection('reviews').insertMany(
 );
 
 console.log(`Seeded ${users.length} users, 4 verified drivers, rides and bookings. Live-trip demo ride id: ${live.id}`);
-console.log('Login with any phone 9000000001..8, OTP 123456. Meera = admin, Divya = passenger (can apply as driver).');
+console.log('Log in as <firstname>@ridesync.demo with DEMO_PASSWORD from .env (meera@ridesync.demo = admin).');
 await closeStores();
 process.exit(0);

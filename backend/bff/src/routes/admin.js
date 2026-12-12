@@ -18,7 +18,7 @@ r.post('/alerts/:alertId/ack', async (req, res) => {
 r.get('/users', async (_req, res) => {
   res.json(
     await q(
-      `SELECT u.id, u.name, u.phone, u.is_admin, u.is_blocked, u.created_at, d.status AS driver_status, d.vehicle_model,
+      `SELECT u.id, u.name, u.email, u.is_admin, u.is_blocked, u.created_at, d.status AS driver_status, d.vehicle_model,
               (SELECT count(*) FROM rides WHERE driver_id = u.id)::int AS rides_offered,
               (SELECT count(*) FROM bookings WHERE passenger_id = u.id)::int AS bookings_made
        FROM users u LEFT JOIN driver_profiles d ON d.user_id = u.id ORDER BY u.id`,

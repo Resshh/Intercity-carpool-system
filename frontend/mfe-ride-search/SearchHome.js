@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { api, useLoad, useSession, Screen, H1, P, Card, Button, Chip, Row, Input, TownInput, H2, colors, shadow, TAGLINE, SUBLINE, isoDate } from '@ridesync/shared';
+import { api, useLoad, useSession, Screen, P, Card, Chip, Row, H2, colors, shadow } from '@ridesync/shared';
+import { Hero, SearchBar, Features } from './SearchHero';
 
 const POPULAR = [
   ['Thiruvananthapuram', 'Pathanamthitta'],
@@ -15,60 +16,37 @@ const recent = []; // ponytail: in-memory recent searches for this session; pers
 export default function SearchHome({ nav }) {
   const { me } = useSession();
   const towns = useLoad(() => api('/towns'), []).data || [];
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [date, setDate] = useState('');
-  const [seats, setSeats] = useState(1);
+  const [, rerender] = useState(0);
 
-  const search = (f = from, t = to) => {
-    if (!f.trim() || !t.trim()) return;
-    const q = { from: f.trim(), to: t.trim(), date, seats };
+  const search = (q) => {
     if (!recent.some((r) => r.from === q.from && r.to === q.to)) recent.unshift(q), recent.splice(4);
+    rerender((n) => n + 1);
     nav.go('results', q);
   };
-  const today = isoDate(new Date()), tomorrow = isoDate(Date.now() + 86400000);
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen>
-        <View style={{ paddingTop: 12, gap: 4 }}>
-          <H1 style={{ fontSize: 32 }}>{TAGLINE}</H1>
-          <P muted>{SUBLINE}</P>
-        </View>
-        <Card style={{ gap: 12 }}>
-          <TownInput label="Leaving from" placeholder="e.g. Thiruvananthapuram" value={from} onChange={setFrom} towns={towns} />
-          <TownInput label="Going to" placeholder="e.g. Pathanamthitta" value={to} onChange={setTo} towns={towns} />
-          <Input label="Date (optional)" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} />
-          <Row style={{ flexWrap: 'wrap' }}>
-            <Chip label="Any day" active={!date} onPress={() => setDate('')} />
-            <Chip label="Today" active={date === today} onPress={() => setDate(today)} />
-            <Chip label="Tomorrow" active={date === tomorrow} onPress={() => setDate(tomorrow)} />
-          </Row>
-          <Row>
-            <Text style={{ flex: 1, fontSize: 16, fontWeight: '600' }}>👤 {seats} passenger{seats > 1 ? 's' : ''}</Text>
-            <Button small variant="ghost" title="−" onPress={() => setSeats(Math.max(1, seats - 1))} />
-            <Button small variant="ghost" title="+" onPress={() => setSeats(Math.min(6, seats + 1))} />
-          </Row>
-          <Button variant="accent" title="Search" onPress={() => search()} disabled={!from.trim() || !to.trim()} />
-        </Card>
+      <Screen wide style={{ gap: 24, paddingTop: 24 }}>
+        <Hero title={`Hi ${me.name.split(' ')[0]},\nwhere to next?`} />
+        <SearchBar towns={towns} onSearch={search} />
 
         {recent.length ? (
-          <>
+          <View style={{ gap: 8 }}>
             <H2>Recent searches</H2>
             <Row style={{ flexWrap: 'wrap' }}>
-              {recent.map((r) => (
-                <Chip key={`${r.from}-${r.to}`} label={`🕘 ${r.from} → ${r.to}`} onPress={() => nav.go('results', r)} />
-              ))}
+              {recent.map((r) => <Chip key={`${r.from}-${r.to}`} label={`🕘 ${r.from} → ${r.to}`} onPress={() => nav.go('results', r)} />)}
             </Row>
-          </>
+          </View>
         ) : null}
 
-        <H2>Popular routes</H2>
-        <Row style={{ flexWrap: 'wrap' }}>
-          {POPULAR.map(([f, t]) => (
-            <Chip key={f + t} label={`${f} → ${t}`} onPress={() => (setFrom(f), setTo(t), search(f, t))} />
-          ))}
-        </Row>
+        <View style={{ gap: 8 }}>
+          <H2>Popular routes</H2>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {POPULAR.map(([from, to]) => <Chip key={from + to} label={`${from} → ${to}`} onPress={() => search({ from, to, date: '', seats: 1 })} />)}
+          </Row>
+        </View>
+
+        <Features />
 
         <Card onPress={() => nav.tab('publish')} style={{ backgroundColor: colors.primarySoft }}>
           <H2>Driving somewhere?</H2>

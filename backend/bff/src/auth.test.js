@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.JWT_SECRET ||= 'test-secret';
-const { signToken, requireAuth, requireAdmin, requireVerifiedDriver, requireRideDriver } = await import('./auth.js');
+const { signToken, hashPassword, verifyPassword, requireAuth, requireAdmin, requireVerifiedDriver, requireRideDriver } = await import('./auth.js');
 const express = (await import('express')).default;
 
 const users = {
@@ -28,6 +28,13 @@ after(() => server.close());
 const call = (method, path, userId) =>
   fetch(base + path, { method, headers: userId ? { authorization: `Bearer ${signToken(users[userId])}` } : {} }).then((r) => r.status);
 
+test('password hash verifies only the right password', () => {
+  const h = hashPassword('correct horse');
+  assert.ok(verifyPassword('correct horse', h));
+  assert.ok(!verifyPassword('wrong horse', h));
+  assert.ok(!verifyPassword('x', null));
+  assert.notEqual(h, hashPassword('correct horse')); // salted
+});
 test('no token -> 401', async () => assert.equal(await call('GET', '/me'), 401));
 test('bad token -> 401', async () => {
   const s = await fetch(base + '/me', { headers: { authorization: 'Bearer nope' } }).then((r) => r.status);

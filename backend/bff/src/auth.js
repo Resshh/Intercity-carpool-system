@@ -1,5 +1,19 @@
 // JWT auth + route guards. Middlewares take loader functions so they can be tested without a database.
 import jwt from 'jsonwebtoken';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+
+/** scrypt with a random salt, stored as "salt:hash" (hex). */
+export function hashPassword(password) {
+  const salt = randomBytes(16);
+  return `${salt.toString('hex')}:${scryptSync(password, salt, 64).toString('hex')}`;
+}
+
+export function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored || '').split(':');
+  if (!salt || !hash) return false;
+  const want = Buffer.from(hash, 'hex');
+  return timingSafeEqual(scryptSync(password, Buffer.from(salt, 'hex'), want.length), want);
+}
 const secret = () => process.env.JWT_SECRET; // read directly so guards are testable without the full config
 
 export const signToken = (user) => jwt.sign({ sub: user.id, adm: user.is_admin }, secret(), { expiresIn: '12h' });

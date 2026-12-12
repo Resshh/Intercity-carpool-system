@@ -15,7 +15,7 @@ export default function Profile() {
               {d?.status === 'verified' ? <Verified /> : null}
               {me.isAdmin ? <Badge text="admin" /> : null}
             </Row>
-            <P muted>{me.phone}{me.rating ? ` · ★ ${me.rating} (${me.reviews})` : ''}</P>
+            <P muted>{me.email}{me.rating ? ` · ★ ${me.rating} (${me.reviews})` : ''}</P>
           </View>
         </Row>
         {d ? (
