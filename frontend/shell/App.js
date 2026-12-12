@@ -150,7 +150,7 @@ function Shell() {
           )}
           <View style={{ flex: 1 }} />
           {wide
-            ? tabs.map(([name, icon, label]) => {
+            ? tabs.map(([name, , label]) => {
                 const active = stack[0].name === name;
                 const cta = name === 'publish';
                 return (
@@ -167,7 +167,7 @@ function Shell() {
                     }}
                   >
                     <Text style={{ fontSize: 14, fontWeight: '800', color: cta ? '#fff' : colors.ink }}>
-                      {icon} {cta ? 'Post a ride' : label}
+                      {cta ? 'Post a ride' : label}
                       {name === 'inbox' && unread ? <Text style={{ color: colors.danger }}> {unread}</Text> : null}
                     </Text>
                   </Pressable>
