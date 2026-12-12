@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "RideSync",
+    "slug": "ridesync",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "RideSync — Share the Ride. Split the Cost.",
+      "shortName": "RideSync",
+      "themeColor": "#0F766E",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "description": "Share the Ride. Split the Cost."
+  }
+}

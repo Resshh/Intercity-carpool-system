@@ -1,0 +1,8 @@
+{
+  "name": "@ridesync/mfe-trip-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "peerDependencies": { "react": "*", "react-native": "*" }
+}

@@ -1,0 +1,97 @@
+// AI trip assistant: Gemini with function calling on the BFF. Tool results render as real trip cards.
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { api, useLoad, Card, Row, Button, Input, TripCard, Notice, Badge, Loading, money, time, colors } from '@ridesync/shared';
+
+const EXAMPLES = ['Find a ride from Thiruvananthapuram to Pathanamthitta tomorrow', 'Any way to get from Thiruvananthapuram to Pathanamthitta via a connection?', 'Can the Kochi ride pick me up at Lulu Mall Kochi?'];
+
+function Connection({ c }) {
+  return (
+    <Card style={{ gap: 6, borderLeftWidth: 4, borderLeftColor: colors.accent }}>
+      <Row>
+        <Text style={{ flex: 1, fontWeight: '800' }}>2 rides · change at {c.transferAt}</Text>
+        <Text style={{ fontWeight: '800', fontSize: 17 }}>{money(c.totalFare)}</Text>
+      </Row>
+      {c.legs.map((l, i) => (
+        <Text key={i} style={{ color: colors.text }}>
+          {i + 1}. {time(l.departs)} {l.from} → {time(l.arrives)} {l.to} · {l.driver} ({l.vehicle}) · {money(l.fare)}
+        </Text>
+      ))}
+      <Text style={{ color: colors.muted }}>Wait at {c.transferAt}: {c.waitMinutes} min · arrive {time(c.arriveAt)}</Text>
+    </Card>
+  );
+}
+
+function ToolResult({ r, nav }) {
+  if (r.error) return null;
+  if (r.rides) return r.rides.map((ride) => <TripCard key={ride.id} ride={ride} onPress={() => nav.go('ride', { id: ride.id, pickup: ride.pickup.name, drop: ride.drop.name })} />);
+  if (r.connections) return r.connections.map((c, i) => <Connection key={i} c={c} />);
+  if (r.booked) return <Notice>✅ Booked {r.booked.pickup} → {r.booked.drop} · {money(r.booked.fare)} ({r.booked.payment})</Notice>;
+  if (r.quote) return <Notice tone="warn">Detour to {r.quote.pickup}: +{r.quote.extraKm} km, +{r.quote.extraMinutes} min, +{money(r.quote.extraFareRupees)}</Notice>;
+  if (r.detour) return <Notice>🤝 Detour request sent. Driver's agent: {r.detour.driverAgent?.note || r.detour.status}</Notice>;
+  return null;
+}
+
+export default function Assistant({ nav, params }) {
+  const status = useLoad(() => api('/ai/status'), []).data;
+  const [msgs, setMsgs] = useState([{ from: 'ai', text: "Hi! Tell me where you're going. I search real rides, find connections through a middle town, and can ask a driver for a small detour to your pickup." }]);
+  const [convo, setConvo] = useState();
+  const [text, setText] = useState(params?.prompt || '');
+  const [busy, setBusy] = useState(false);
+  const scroll = useRef(null);
+  useEffect(() => {
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+  }, [msgs]);
+
+  const send = async (message = text) => {
+    if (!message.trim() || busy) return;
+    setText('');
+    setMsgs((m) => [...m, { from: 'me', text: message }]);
+    setBusy(true);
+    try {
+      const r = await api('/ai/chat', { method: 'POST', body: { conversationId: convo, message } });
+      setConvo(r.conversationId);
+      setMsgs((m) => [...m, { from: 'ai', text: r.reply, results: r.results }]);
+    } catch (e) {
+      setMsgs((m) => [...m, { from: 'ai', text: e.message, error: true }]);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bgSoft }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        {status && !status.enabled ? <Notice tone="warn">AI is switched off on this server (no GEMINI_API_KEY). Search and booking still work.</Notice> : null}
+        {msgs.map((m, i) => (
+          <View key={i} style={{ alignItems: m.from === 'me' ? 'flex-end' : 'flex-start', gap: 8 }}>
+            <View
+              style={{
+                maxWidth: '85%', padding: 12, borderRadius: 16,
+                backgroundColor: m.from === 'me' ? colors.primary : m.error ? colors.dangerSoft : colors.bg,
+                borderBottomRightRadius: m.from === 'me' ? 4 : 16, borderBottomLeftRadius: m.from === 'me' ? 16 : 4,
+              }}
+            >
+              <Text style={{ color: m.from === 'me' ? '#fff' : colors.text, fontSize: 15, lineHeight: 21 }}>{m.text}</Text>
+            </View>
+            {m.results?.length ? (
+              <View style={{ width: '100%', gap: 8 }}>
+                <Row style={{ flexWrap: 'wrap' }}>
+                  {m.results.map((r, j) => <Badge key={j} text={`🛠 ${r.tool}`} color={colors.muted} bg={colors.border} />)}
+                </Row>
+                {m.results.map((r, j) => <ToolResult key={j} r={r} nav={nav} />)}
+              </View>
+            ) : null}
+          </View>
+        ))}
+        {busy ? <Loading /> : null}
+        {msgs.length === 1 ? EXAMPLES.map((e) => <Button key={e} small variant="ghost" title={e} onPress={() => send(e)} />) : null}
+      </ScrollView>
+      <Row style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Input placeholder='Ask anything… say "yes" to confirm a booking' value={text} onChangeText={setText} onSubmitEditing={() => send()} returnKeyType="send" />
+        </View>
+        <Button title="Send" onPress={() => send()} disabled={!text.trim()} loading={busy} />
+      </Row>
+    </View>
+  );
+}
