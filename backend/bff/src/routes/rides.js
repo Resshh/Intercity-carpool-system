@@ -8,6 +8,7 @@ import { searchRides, driverRatings } from '../search.js';
 import { bookSeat, stopOf } from '../booking-ops.js';
 import { loadRide, canViewRide, activeBookings } from '../rides-store.js';
 import { quoteFare, defaultFuelCostPerKm } from '../fare.js';
+import { allowedStops } from '../ai/stops.js';
 import { produce, T } from '../kafka.js';
 
 const r = Router();
@@ -49,9 +50,13 @@ r.post('/rides', requireVerifiedDriver, async (req, res) => {
   const { routes } = await routeOptions(b.from, b.to);
   const route = routes[b.routeIndex];
   if (!route) throw new HttpError(400, 'Pick one of the suggested routes');
-  // Server keeps origin + destination and only stops that really lie on the chosen route.
+  // Server keeps origin + destination and only stops that really lie on the chosen route (never client coordinates).
   const wanted = new Set(b.stops.map((s) => s.toLowerCase()));
-  const stops = route.stops.filter((s, i) => i === 0 || i === route.stops.length - 1 || wanted.has(s.name.toLowerCase()));
+  const middle = (await allowedStops(b.from, b.to, b.routeIndex, route))
+    .filter((s) => s.km > 0 && s.km < route.distanceKm && wanted.has(s.name.toLowerCase()))
+    .map(({ name, lat, lng, km }) => ({ name, lat, lng, km }))
+    .sort((x, y) => x.km - y.km);
+  const stops = [route.stops[0], ...middle, route.stops.at(-1)];
   const ride = await one(
     `INSERT INTO rides (driver_id, origin_name, dest_name, route_polyline, stops, distance_km, duration_min, depart_at,
                         seats_total, seats_left, luggage_capacity, fuel_cost_per_km, toll_total)

@@ -1,0 +1,114 @@
+// RideSync trip assistant: a Gemini agent that calls our own APIs as tools.
+// The model never invents rides/prices — it only reports tool results. Booking or requesting a
+// detour runs only after the user explicitly confirms in their latest message.
+import { ObjectId } from 'mongodb';
+import { mongo } from '../db.js';
+import { generate } from './gemini.js';
+import { towns } from '../routing.js';
+import { searchRides } from '../search.js';
+import { findConnections } from './connections.js';
+import { bookSeat } from '../booking-ops.js';
+import { geocode } from './geocode.js';
+import { detourQuote, requestDetour } from './detour.js';
+import { m } from '../metrics.js';
+import { log } from '../logger.js';
+import { HttpError } from '../http.js';
+
+const CONFIRM = /\b(yes|yeah|yep|confirm|book it|go ahead|ok|okay|sure|do it|please book)\b/i;
+const str = (description) => ({ type: 'string', description });
+const int = (description) => ({ type: 'integer', description });
+
+const tools = [
+  { name: 'search_rides', description: 'Direct rides between two towns. Use town names from the known list.', parametersJsonSchema: { type: 'object', properties: { from: str('pickup town'), to: str('drop town'), date: str('YYYY-MM-DD, optional'), seats: int('seats needed, default 1') }, required: ['from', 'to'] } },
+  { name: 'find_connecting_rides', description: 'Two-car journeys with a transfer town, for when no direct ride fits.', parametersJsonSchema: { type: 'object', properties: { from: str('start town'), to: str('final town'), date: str('YYYY-MM-DD, optional'), seats: int('seats, default 1') }, required: ['from', 'to'] } },
+  { name: 'book_seat', description: 'Book seats on a ride. ONLY after the user explicitly confirmed this exact booking.', parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup: str('pickup stop name'), drop: str('drop stop name'), seats: int('seats, default 1') }, required: ['ride_id', 'pickup', 'drop'] } },
+  { name: 'get_detour_quote', description: "Price and delay for the driver to pick the user up at a place that is off the ride's route.", parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup_place: str('place name, e.g. "Pandalam" or a village'), drop_stop: str("one of the ride's stops") }, required: ['ride_id', 'pickup_place', 'drop_stop'] } },
+  { name: 'request_detour', description: 'Send the detour request to the driver and passengers. ONLY after the user confirmed the quoted price.', parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup_place: str('place name'), drop_stop: str('drop stop'), seats: int('seats, default 1') }, required: ['ride_id', 'pickup_place', 'drop_stop'] } },
+];
+
+const istToday = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+
+function systemPrompt(user) {
+  return `You are the RideSync trip assistant ("Share the Ride. Split the Cost."), an intercity carpool app in India.
+Today is ${istToday()} (India time). The user is ${user.name.split(' ')[0]}.
+Known towns: ${towns.map((t) => t.name).join(', ')}.
+Rules:
+- Use tools for every fact. Never invent rides, times, prices, drivers or ids.
+- If no direct ride fits, call find_connecting_rides and explain the two legs: times, wait at the transfer town, total cost.
+- Before book_seat or request_detour, summarise exactly what will happen (ride, stops, seats, price) and ask "Shall I book it?". Only call it after the user says yes.
+- If the user's pickup is not on any route, offer a detour: call get_detour_quote, explain extra km, minutes and rupees, ask to confirm.
+- Prices are fair shares of fuel + tolls; mention they drop if more people join.
+- Times: show in India time like "9:00 AM". Keep replies short, friendly, plain text (no markdown tables).`;
+}
+
+async function runTool(name, args, user, confirmed) {
+  m.aiTools.inc({ tool: name });
+  switch (name) {
+    case 'search_rides': {
+      const { value } = await searchRides({ from: args.from, to: args.to, date: args.date, seats: args.seats || 1 });
+      return { rides: value.slice(0, 5) };
+    }
+    case 'find_connecting_rides':
+      return { connections: await findConnections({ from: args.from, to: args.to, date: args.date, seats: args.seats || 1 }) };
+    case 'book_seat': {
+      if (!confirmed) return { error: 'Not confirmed. Ask the user to confirm this booking first.' };
+      const b = await bookSeat(user, args.ride_id, { pickup: args.pickup, drop: args.drop, seats: args.seats || 1 });
+      return { booked: { bookingId: b.id, rideId: b.ride_id, pickup: b.pickup_stop, drop: b.drop_stop, seats: b.seats, fare: b.fare, payment: 'held in escrow until drop-off' } };
+    }
+    case 'get_detour_quote': {
+      const place = await geocode(args.pickup_place);
+      if (!place) return { error: `Could not find "${args.pickup_place}" on the map.` };
+      const qt = await detourQuote(args.ride_id, place, args.drop_stop);
+      return { quote: { pickup: place.label, extraKm: qt.extraKm, extraMinutes: qt.extraMinutes, extraFareRupees: qt.extraFare, passengersToAsk: qt.affectedPassengers.length } };
+    }
+    case 'request_detour': {
+      if (!confirmed) return { error: 'Not confirmed. Ask the user to confirm the detour price first.' };
+      const place = await geocode(args.pickup_place);
+      if (!place) return { error: `Could not find "${args.pickup_place}".` };
+      return { detour: await requestDetour(user, args.ride_id, place, args.drop_stop, args.seats || 1) };
+    }
+    default:
+      return { error: `Unknown tool ${name}` };
+  }
+}
+
+/** One chat turn. Returns the reply plus structured results (ride cards, connections) for the UI. */
+export async function chat(user, { conversationId, message }) {
+  const col = mongo.collection('ai_conversations');
+  let convo = conversationId && ObjectId.isValid(conversationId) ? await col.findOne({ _id: new ObjectId(conversationId), userId: user.id }) : null;
+  if (!convo) convo = { userId: user.id, contents: [], createdAt: new Date() };
+  const contents = [...convo.contents, { role: 'user', parts: [{ text: message }] }];
+  const confirmed = CONFIRM.test(message);
+  const results = [];
+
+  let reply = '';
+  for (let step = 0; step < 6; step++) {
+    const res = await generate({ system: systemPrompt(user), contents, tools });
+    const calls = res.functionCalls || [];
+    const modelContent = res.candidates?.[0]?.content;
+    if (modelContent) contents.push(modelContent);
+    if (!calls.length) {
+      reply = res.text || '';
+      break;
+    }
+    const parts = [];
+    for (const call of calls) {
+      let out;
+      try {
+        out = await runTool(call.name, call.args || {}, user, confirmed);
+      } catch (e) {
+        out = { error: e instanceof HttpError || e.status ? e.message : 'Tool failed' };
+        if (!(e instanceof HttpError)) log.warn({ tool: call.name, err: e.message }, 'AI tool error');
+      }
+      log.info({ tool: call.name, args: call.args, ok: !out.error }, 'AI tool call');
+      results.push({ tool: call.name, args: call.args, ...out });
+      parts.push({ functionResponse: { id: call.id, name: call.name, response: out } });
+    }
+    contents.push({ role: 'user', parts });
+  }
+
+  const saved = contents.slice(-40); // keep conversations bounded
+  if (convo._id) await col.updateOne({ _id: convo._id }, { $set: { contents: saved, updatedAt: new Date() } });
+  else convo._id = (await col.insertOne({ ...convo, contents: saved })).insertedId;
+  return { conversationId: String(convo._id), reply: reply || 'Sorry, I could not finish that. Please try again.', results };
+}

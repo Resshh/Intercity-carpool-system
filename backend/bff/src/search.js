@@ -12,20 +12,24 @@ export async function driverRatings(ids) {
   return Object.fromEntries(rows.map((r) => [r._id, { rating: Math.round(r.avg * 10) / 10, reviews: r.n }]));
 }
 
+/** Open rides (verified driver, seats free), optionally on one India-time date. */
+export const listOpenRides = (date, seats = 1) =>
+  q(
+    `SELECT r.id, r.driver_id, r.origin_name, r.dest_name, r.stops, r.distance_km, r.duration_min, r.depart_at,
+            r.seats_left, r.luggage_capacity, r.fuel_cost_per_km, r.toll_total, u.name AS driver_name, d.vehicle_model
+     FROM rides r JOIN users u ON u.id = r.driver_id JOIN driver_profiles d ON d.user_id = r.driver_id
+     WHERE r.status = 'scheduled' AND r.seats_left >= $1 AND d.status = 'verified' AND NOT u.is_blocked
+       AND r.depart_at > now() - interval '2 hours'
+       AND ($2::date IS NULL OR (r.depart_at AT TIME ZONE 'Asia/Kolkata')::date = $2::date)
+     ORDER BY r.depart_at LIMIT 200`,
+    [seats, date || null],
+  );
+
 /** date = YYYY-MM-DD in India time, optional. */
 export async function searchRides({ from, to, date, seats = 1 }) {
   const key = `search:${await searchVersion()}:${from}|${to}|${date || 'any'}|${seats}`.toLowerCase();
   return cached('search', key, 120, async () => {
-    const rides = await q(
-      `SELECT r.id, r.driver_id, r.origin_name, r.dest_name, r.stops, r.distance_km, r.duration_min, r.depart_at,
-              r.seats_left, r.luggage_capacity, r.fuel_cost_per_km, r.toll_total, u.name AS driver_name, d.vehicle_model
-       FROM rides r JOIN users u ON u.id = r.driver_id JOIN driver_profiles d ON d.user_id = r.driver_id
-       WHERE r.status = 'scheduled' AND r.seats_left >= $1 AND d.status = 'verified' AND NOT u.is_blocked
-         AND r.depart_at > now() - interval '2 hours'
-         AND ($2::date IS NULL OR (r.depart_at AT TIME ZONE 'Asia/Kolkata')::date = $2::date)
-       ORDER BY r.depart_at LIMIT 200`,
-      [seats, date || null],
-    );
+    const rides = await listOpenRides(date, seats);
     const lc = (s) => s.toLowerCase();
     const matches = rides
       .map((r) => ({ r, p: r.stops.find((s) => lc(s.name) === lc(from)), d: r.stops.find((s) => lc(s.name) === lc(to)) }))
