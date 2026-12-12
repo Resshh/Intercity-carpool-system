@@ -1,0 +1,452 @@
+[
+ {
+  "name": "Thiruvananthapuram",
+  "lat": 8.4875,
+  "lng": 76.9525
+ },
+ {
+  "name": "Kazhakkoottam",
+  "lat": 8.5686,
+  "lng": 76.8731
+ },
+ {
+  "name": "Attingal",
+  "lat": 8.696,
+  "lng": 76.815
+ },
+ {
+  "name": "Kallambalam",
+  "lat": 8.7578,
+  "lng": 76.7754
+ },
+ {
+  "name": "Parippally",
+  "lat": 8.813,
+  "lng": 76.754
+ },
+ {
+  "name": "Chathannoor",
+  "lat": 8.858,
+  "lng": 76.719
+ },
+ {
+  "name": "Kottiyam",
+  "lat": 8.865,
+  "lng": 76.672
+ },
+ {
+  "name": "Kollam",
+  "lat": 8.8932,
+  "lng": 76.6141
+ },
+ {
+  "name": "Chavara",
+  "lat": 8.992,
+  "lng": 76.534
+ },
+ {
+  "name": "Karunagappally",
+  "lat": 9.059,
+  "lng": 76.535
+ },
+ {
+  "name": "Kayamkulam",
+  "lat": 9.174,
+  "lng": 76.501
+ },
+ {
+  "name": "Haripad",
+  "lat": 9.283,
+  "lng": 76.455
+ },
+ {
+  "name": "Ambalapuzha",
+  "lat": 9.383,
+  "lng": 76.361
+ },
+ {
+  "name": "Alappuzha",
+  "lat": 9.4981,
+  "lng": 76.3388
+ },
+ {
+  "name": "Cherthala",
+  "lat": 9.684,
+  "lng": 76.337
+ },
+ {
+  "name": "Aroor",
+  "lat": 9.87,
+  "lng": 76.304
+ },
+ {
+  "name": "Kochi",
+  "lat": 9.967,
+  "lng": 76.32
+ },
+ {
+  "name": "Venjaramoodu",
+  "lat": 8.68,
+  "lng": 76.915
+ },
+ {
+  "name": "Kilimanoor",
+  "lat": 8.77,
+  "lng": 76.88
+ },
+ {
+  "name": "Nilamel",
+  "lat": 8.825,
+  "lng": 76.879
+ },
+ {
+  "name": "Ayur",
+  "lat": 8.894,
+  "lng": 76.86
+ },
+ {
+  "name": "Kottarakkara",
+  "lat": 9,
+  "lng": 76.773
+ },
+ {
+  "name": "Enathu",
+  "lat": 9.071,
+  "lng": 76.757
+ },
+ {
+  "name": "Adoor",
+  "lat": 9.153,
+  "lng": 76.735
+ },
+ {
+  "name": "Kaipattoor",
+  "lat": 9.216,
+  "lng": 76.748
+ },
+ {
+  "name": "Omalloor",
+  "lat": 9.24,
+  "lng": 76.76
+ },
+ {
+  "name": "Pathanamthitta",
+  "lat": 9.2648,
+  "lng": 76.787
+ },
+ {
+  "name": "Pandalam",
+  "lat": 9.225,
+  "lng": 76.678
+ },
+ {
+  "name": "Kundara",
+  "lat": 8.96,
+  "lng": 76.672
+ },
+ {
+  "name": "Ezhukone",
+  "lat": 8.992,
+  "lng": 76.712
+ },
+ {
+  "name": "Punalur",
+  "lat": 9.017,
+  "lng": 76.926
+ },
+ {
+  "name": "Edappally",
+  "lat": 10.024,
+  "lng": 76.308
+ },
+ {
+  "name": "Aluva",
+  "lat": 10.108,
+  "lng": 76.351
+ },
+ {
+  "name": "Angamaly",
+  "lat": 10.196,
+  "lng": 76.386
+ },
+ {
+  "name": "Chalakudy",
+  "lat": 10.3,
+  "lng": 76.333
+ },
+ {
+  "name": "Thrissur",
+  "lat": 10.5276,
+  "lng": 76.2144
+ },
+ {
+  "name": "Kodungallur",
+  "lat": 10.227,
+  "lng": 76.196
+ },
+ {
+  "name": "Guruvayur",
+  "lat": 10.594,
+  "lng": 76.041
+ },
+ {
+  "name": "Chavakkad",
+  "lat": 10.58,
+  "lng": 76.02
+ },
+ {
+  "name": "Kunnamkulam",
+  "lat": 10.648,
+  "lng": 76.071
+ },
+ {
+  "name": "Ponnani",
+  "lat": 10.77,
+  "lng": 75.925
+ },
+ {
+  "name": "Edappal",
+  "lat": 10.784,
+  "lng": 76.006
+ },
+ {
+  "name": "Kuttippuram",
+  "lat": 10.846,
+  "lng": 76.03
+ },
+ {
+  "name": "Valanchery",
+  "lat": 10.89,
+  "lng": 76.07
+ },
+ {
+  "name": "Kottakkal",
+  "lat": 11,
+  "lng": 75.995
+ },
+ {
+  "name": "Malappuram",
+  "lat": 11.051,
+  "lng": 76.071
+ },
+ {
+  "name": "Ramanattukara",
+  "lat": 11.178,
+  "lng": 75.865
+ },
+ {
+  "name": "Kozhikode",
+  "lat": 11.2588,
+  "lng": 75.7804
+ },
+ {
+  "name": "Vadakkanchery",
+  "lat": 10.592,
+  "lng": 76.483
+ },
+ {
+  "name": "Alathur",
+  "lat": 10.648,
+  "lng": 76.538
+ },
+ {
+  "name": "Palakkad",
+  "lat": 10.7867,
+  "lng": 76.6548
+ },
+ {
+  "name": "Walayar",
+  "lat": 10.846,
+  "lng": 76.84
+ },
+ {
+  "name": "Coimbatore",
+  "lat": 11.0168,
+  "lng": 76.9558
+ },
+ {
+  "name": "Avinashi",
+  "lat": 11.193,
+  "lng": 77.268
+ },
+ {
+  "name": "Perundurai",
+  "lat": 11.275,
+  "lng": 77.588
+ },
+ {
+  "name": "Erode",
+  "lat": 11.341,
+  "lng": 77.7172
+ },
+ {
+  "name": "Sankagiri",
+  "lat": 11.475,
+  "lng": 77.866
+ },
+ {
+  "name": "Salem",
+  "lat": 11.6643,
+  "lng": 78.146
+ },
+ {
+  "name": "Dharmapuri",
+  "lat": 12.127,
+  "lng": 78.158
+ },
+ {
+  "name": "Krishnagiri",
+  "lat": 12.519,
+  "lng": 78.214
+ },
+ {
+  "name": "Hosur",
+  "lat": 12.7409,
+  "lng": 77.8253
+ },
+ {
+  "name": "Electronic City",
+  "lat": 12.845,
+  "lng": 77.66
+ },
+ {
+  "name": "Bengaluru",
+  "lat": 12.9716,
+  "lng": 77.5946
+ },
+ {
+  "name": "Neyyattinkara",
+  "lat": 8.4,
+  "lng": 77.087
+ },
+ {
+  "name": "Parassala",
+  "lat": 8.343,
+  "lng": 77.156
+ },
+ {
+  "name": "Marthandam",
+  "lat": 8.308,
+  "lng": 77.22
+ },
+ {
+  "name": "Nagercoil",
+  "lat": 8.1833,
+  "lng": 77.4119
+ },
+ {
+  "name": "Valliyur",
+  "lat": 8.384,
+  "lng": 77.611
+ },
+ {
+  "name": "Tirunelveli",
+  "lat": 8.7139,
+  "lng": 77.7567
+ },
+ {
+  "name": "Kovilpatti",
+  "lat": 9.172,
+  "lng": 77.869
+ },
+ {
+  "name": "Sattur",
+  "lat": 9.356,
+  "lng": 77.924
+ },
+ {
+  "name": "Virudhunagar",
+  "lat": 9.585,
+  "lng": 77.957
+ },
+ {
+  "name": "Madurai",
+  "lat": 9.9252,
+  "lng": 78.1198
+ },
+ {
+  "name": "Melur",
+  "lat": 10.032,
+  "lng": 78.338
+ },
+ {
+  "name": "Tiruchirappalli",
+  "lat": 10.7905,
+  "lng": 78.7047
+ },
+ {
+  "name": "Perambalur",
+  "lat": 11.233,
+  "lng": 78.88
+ },
+ {
+  "name": "Ulundurpet",
+  "lat": 11.688,
+  "lng": 79.288
+ },
+ {
+  "name": "Villupuram",
+  "lat": 11.94,
+  "lng": 79.486
+ },
+ {
+  "name": "Tindivanam",
+  "lat": 12.234,
+  "lng": 79.655
+ },
+ {
+  "name": "Chengalpattu",
+  "lat": 12.692,
+  "lng": 79.977
+ },
+ {
+  "name": "Tambaram",
+  "lat": 12.925,
+  "lng": 80.127
+ },
+ {
+  "name": "Chennai",
+  "lat": 13.0827,
+  "lng": 80.2707
+ },
+ {
+  "name": "Pathanapuram",
+  "lat": 9.0927,
+  "lng": 76.8582
+ },
+ {
+  "name": "Konni",
+  "lat": 9.227,
+  "lng": 76.85
+ },
+ {
+  "name": "Mysuru",
+  "lat": 12.2958,
+  "lng": 76.6394
+ },
+ {
+  "name": "Mandya",
+  "lat": 12.524,
+  "lng": 76.897
+ },
+ {
+  "name": "Ramanagara",
+  "lat": 12.715,
+  "lng": 77.281
+ },
+ {
+  "name": "Gundlupet",
+  "lat": 11.81,
+  "lng": 76.69
+ },
+ {
+  "name": "Sathyamangalam",
+  "lat": 11.505,
+  "lng": 77.238
+ },
+ {
+  "name": "Chamarajanagar",
+  "lat": 11.923,
+  "lng": 76.94
+ }
+]
