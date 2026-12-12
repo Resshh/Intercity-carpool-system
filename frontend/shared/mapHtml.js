@@ -7,8 +7,9 @@ export const MAP_HTML = `<!DOCTYPE html><html><head>
 <style>html,body,#m{margin:0;height:100%;font-family:system-ui,sans-serif}.leaflet-tooltip{font-size:12px}</style>
 </head><body><div id="m"></div><script>
 var map = L.map('m').setView([10.2, 76.5], 7);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-  attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: 'abcd', maxZoom: 19 }).addTo(map);
+// Standard OpenStreetMap tiles: free, no API key (fair use, attribution required).
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 }).addTo(map);
 var layer = L.layerGroup().addTo(map), fitKey = '';
 function update(d) {
   layer.clearLayers();
