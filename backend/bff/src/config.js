@@ -18,5 +18,5 @@ export const cfg = {
   osrmUrl: process.env.OSRM_URL || 'https://router.project-osrm.org',
   nominatimUrl: process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org',
   geminiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
 };

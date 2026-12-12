@@ -26,6 +26,16 @@ const tools = [
   { name: 'request_detour', description: 'Send the detour request to the driver and passengers. ONLY after the user confirmed the quoted price.', parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup_place: str('place name'), drop_stop: str('drop stop'), seats: int('seats, default 1') }, required: ['ride_id', 'pickup_place', 'drop_stop'] } },
 ];
 
+// Tool results carry UTC ISO timestamps (the app needs them). The model gets India-time strings
+// instead, so it never has to convert time zones itself.
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const ist = (iso) =>
+  `${new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} IST`;
+export const forModel = (out) => JSON.parse(JSON.stringify(out, (_k, v) => (typeof v === 'string' && ISO.test(v) ? ist(v) : v)));
+
+/** The chat shows plain text, so drop markdown emphasis and headings the model sometimes adds. */
+const plain = (t) => t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6}\s+/gm, '').trim();
+
 const istToday = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 function systemPrompt(user) {
@@ -37,8 +47,9 @@ Rules:
 - If no direct ride fits, call find_connecting_rides and explain the two legs: times, wait at the transfer town, total cost.
 - Before book_seat or request_detour, summarise exactly what will happen (ride, stops, seats, price) and ask "Shall I book it?". Only call it after the user says yes.
 - If the user's pickup is not on any route, offer a detour: call get_detour_quote, explain extra km, minutes and rupees, ask to confirm.
+- After request_detour: if driverAgent.autoAccepted is true, say the detour was accepted. Otherwise say the request was sent to the driver (and any passengers) to decide, and share the driver agent's recommendation and note. Never say the driver declined unless status is "rejected".
 - Prices are fair shares of fuel + tolls; mention they drop if more people join.
-- Times: show in India time like "9:00 AM". Keep replies short, friendly, plain text (no markdown tables).`;
+- Times in tool results are already India time (IST); repeat them as given, e.g. "9:00 AM". Keep replies short, friendly, plain text (no markdown tables).`;
 }
 
 async function runTool(name, args, user, confirmed) {
@@ -102,7 +113,7 @@ export async function chat(user, { conversationId, message }) {
       }
       log.info({ tool: call.name, args: call.args, ok: !out.error }, 'AI tool call');
       results.push({ tool: call.name, args: call.args, ...out });
-      parts.push({ functionResponse: { id: call.id, name: call.name, response: out } });
+      parts.push({ functionResponse: { id: call.id, name: call.name, response: forModel(out) } });
     }
     contents.push({ role: 'user', parts });
   }
@@ -110,5 +121,5 @@ export async function chat(user, { conversationId, message }) {
   const saved = contents.slice(-40); // keep conversations bounded
   if (convo._id) await col.updateOne({ _id: convo._id }, { $set: { contents: saved, updatedAt: new Date() } });
   else convo._id = (await col.insertOne({ ...convo, contents: saved })).insertedId;
-  return { conversationId: String(convo._id), reply: reply || 'Sorry, I could not finish that. Please try again.', results };
+  return { conversationId: String(convo._id), reply: plain(reply) || 'Sorry, I could not finish that. Please try again.', results };
 }

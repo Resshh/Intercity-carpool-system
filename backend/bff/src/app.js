@@ -79,7 +79,8 @@ export function createApp() {
   app.use((err, req, res, _next) => {
     const status = err.status || err.statusCode || 500;
     if (status >= 500) req.log.error({ err }, 'request failed');
-    res.status(status).json({ error: status >= 500 ? 'Something went wrong' : err.message });
+    // Our own HttpErrors carry safe, user-facing messages (e.g. "AI is busy"); anything else stays generic.
+    res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? 'Something went wrong' : err.message });
   });
   return app;
 }
