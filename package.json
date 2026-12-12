@@ -1,0 +1,26 @@
+{
+  "name": "ridesync",
+  "private": true,
+  "type": "module",
+  "description": "RideSync — Share the Ride. Split the Cost. Intercity carpool seat booking & fuel-split app.",
+  "workspaces": [
+    "frontend/*",
+    "backend/*"
+  ],
+  "scripts": {
+    "infra:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --build && node infra/register-connector.js",
+    "infra:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
+    "seed": "npm -w backend/bff run seed",
+    "dev:bff": "npm -w backend/bff run dev",
+    "dev:app": "npm -w frontend/shell run start",
+    "web": "npm -w frontend/shell run web",
+    "sim": "node backend/gps-simulator/index.js",
+    "lint": "eslint .",
+    "test": "npm -w backend/bff test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0"
+  }
+}

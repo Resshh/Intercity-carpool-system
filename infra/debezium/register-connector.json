@@ -1,0 +1,26 @@
+{
+  "name": "ridesync-postgres-cdc",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "ridesync",
+    "database.password": "ridesync",
+    "database.dbname": "ridesync",
+    "topic.prefix": "cdc",
+    "table.include.list": "public.rides,public.bookings,public.driver_profiles,public.escrow_payments",
+    "column.exclude.list": "public.driver_profiles.license_no_enc,public.driver_profiles.vehicle_no_enc,public.rides.route_polyline",
+    "publication.autocreate.mode": "filtered",
+    "slot.name": "ridesync_slot",
+    "decimal.handling.mode": "double",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.add.fields": "op,table",
+    "transforms.unwrap.delete.handling.mode": "rewrite"
+  }
+}

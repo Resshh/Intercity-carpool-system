@@ -1,0 +1,7 @@
+{
+  "name": "@ridesync/legacy-soap-mock",
+  "private": true,
+  "type": "module",
+  "description": "Mock of the on-prem transport authority's legacy SOAP service (driver license + vehicle RC check).",
+  "scripts": { "start": "node server.js" }
+}

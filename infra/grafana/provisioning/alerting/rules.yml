@@ -1,0 +1,91 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: ridesync-safety
+    folder: RideSync
+    interval: 10s
+    rules:
+      - uid: route-deviation
+        title: Trip deviated from planned route
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: critical }
+        annotations: { summary: "A car is more than 2 km off its planned highway route" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prom
+            model: { refId: A, instant: true, expr: 'sum(increase(ridesync_route_deviation_total[1m]))' }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: sos-pressed
+        title: SOS pressed
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: critical }
+        annotations: { summary: "A passenger pressed SOS" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prom
+            model: { refId: A, instant: true, expr: 'sum(increase(ridesync_sos_total[1m]))' }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: bff-down
+        title: BFF down
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: critical }
+        annotations: { summary: "The BFF stopped responding to Prometheus scrapes" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prom
+            model: { refId: A, instant: true, expr: '1 - max(up{job="ridesync-bff"})' }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+      - uid: bff-5xx
+        title: High 5xx error rate
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: warning }
+        annotations: { summary: "More than 5% of BFF requests are failing" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prom
+            model: { refId: A, instant: true, expr: 'sum(rate(ridesync_http_request_duration_seconds_count{status=~"5.."}[1m])) / clamp_min(sum(rate(ridesync_http_request_duration_seconds_count[1m])), 1e-9) - 0.05' }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
