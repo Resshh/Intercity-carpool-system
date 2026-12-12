@@ -1,0 +1,6 @@
+{
+  "name": "@ridesync/gps-simulator",
+  "private": true,
+  "type": "module",
+  "description": "Pretends to be the driver's phone: replays a ride's route as live GPS points."
+}
