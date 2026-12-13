@@ -28,7 +28,8 @@ export async function tx(fn) {
 const mongoClient = new MongoClient(cfg.mongoUrl);
 export const mongo = mongoClient.db();
 
-export const redis = new Redis(cfg.redisUrl, { maxRetriesPerRequest: 2 });
+// lazyConnect: connects on the first command, so importing this module (e.g. in tests) opens no sockets.
+export const redis = new Redis(cfg.redisUrl, { maxRetriesPerRequest: 2, lazyConnect: true });
 
 export async function initStores() {
   await mongoClient.connect();

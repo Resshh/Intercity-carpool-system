@@ -34,12 +34,12 @@ r.post('/payments/order', async (req, res) => {
 r.post('/payments/verify', async (req, res) => {
   const b = parse(z.object({ orderId: z.string().min(1).max(64), paymentId: z.string().min(1).max(64), signature: z.string().min(1).max(256) }), req.body);
   if (!validSignature(b.orderId, b.paymentId, b.signature)) throw new HttpError(400, 'Payment could not be verified');
+  const order = await getOrder(b.orderId);
+  if (order.notes?.userId !== String(req.user.id)) throw new HttpError(403, 'This payment belongs to another account');
   const already = () => one('SELECT b.* FROM bookings b JOIN escrow_payments e ON e.booking_id = b.id WHERE e.razorpay_payment_id = $1', [b.paymentId]);
   const done = await already();
   if (done) return res.json(done); // retried verify: same booking, no second charge or seat
 
-  const order = await getOrder(b.orderId);
-  if (order.notes?.userId !== String(req.user.id)) throw new HttpError(403, 'This payment belongs to another account');
   await capture(b.paymentId, order);
   const paid = order.amount / 100;
   const n = order.notes;

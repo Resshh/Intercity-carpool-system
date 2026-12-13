@@ -47,6 +47,12 @@ export async function capture(paymentId, order) {
 
 export const refund = (paymentId, rupees) => rzp('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: Math.round(rupees * 100) });
 
+/** Rupees still owed back on one escrow row: everything if refunded, paid minus final fare if released, minus refunds already made. */
+export function refundOwed(e) {
+  const due = e.status === 'refunded' ? e.paid_amount : e.status === 'released' ? e.paid_amount - e.amount : 0;
+  return Math.max(0, Math.round((due - e.refunded_amount) * 100) / 100);
+}
+
 /**
  * Give back what a paid booking is owed once its escrow leaves 'held':
  * cancelled -> everything paid; released -> paid minus the final fare (fares drop as more people share the car).
@@ -61,7 +67,7 @@ export async function settleRefunds(bookingIds) {
     [bookingIds],
   );
   for (const e of rows) {
-    const owed = Math.round(((e.status === 'refunded' ? e.paid_amount : e.paid_amount - e.amount) - e.refunded_amount) * 100) / 100;
+    const owed = refundOwed(e);
     if (owed < 1) continue;
     try {
       await refund(e.razorpay_payment_id, owed);
