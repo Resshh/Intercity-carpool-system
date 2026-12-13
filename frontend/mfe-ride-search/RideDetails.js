@@ -12,7 +12,7 @@ const line = (label, value) => (
 );
 
 /** Booking pop-up: review -> Razorpay payment -> Your rides. The BFF books the seat only after it verifies the payment. */
-function Checkout({ ride, q, pickup, drop, seats, luggage, onClose, nav }) {
+function Checkout({ ride, q, pickup, drop, seats, luggage, detourId, onClose, nav }) {
   const [step, setStep] = useState('review'); // review | pay
   const [order, setOrder] = useState(null); // open Razorpay checkout while set
   const [state, setState] = useState({ busy: false, error: null });
@@ -21,7 +21,7 @@ function Checkout({ ride, q, pickup, drop, seats, luggage, onClose, nav }) {
   const pay = async () => {
     setState({ busy: true, error: null });
     try {
-      const o = await api('/payments/order', { method: 'POST', body: { rideId: ride.id, pickup, drop, seats, luggage } });
+      const o = await api('/payments/order', { method: 'POST', body: { rideId: ride.id, pickup, drop, seats, luggage, detourId } });
       setOrder({
         key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: 'RideSync',
         description: `${pickup} → ${drop}, ${seats} seat${seats > 1 ? 's' : ''}`, prefill: { name: o.name, email: o.email }, theme: { color: colors.primary },
@@ -98,7 +98,10 @@ export default function RideDetails({ nav, params }) {
   if (error) return <Screen><ErrorText error={error} /></Screen>;
   if (!ride) return <Loading />;
 
-  const q = ride.quote;
+  // Paying for an accepted detour (from its notification): the detour fee is added; the server re-checks it.
+  const detourId = Number(params.detourId) || undefined;
+  const detourFee = Number(params.detourFee) || 0;
+  const q = ride.quote && { ...ride.quote, fare: ride.quote.fare + detourFee };
   // Pickup: any stop but the last. Drop-off: only stops after the pickup (moving the pickup past it picks the next stop).
   const opt = (s) => [s.name, `${s.name} · ${time(s.eta)}`];
   const pi = ride.stops.findIndex((s) => s.name === pickup);
@@ -168,6 +171,7 @@ export default function RideDetails({ nav, params }) {
             </P>
             <Row><P style={{ flex: 1 }}>Fuel share</P><P>{money(q.fuelShare)}</P></Row>
             <Row><P style={{ flex: 1 }}>Toll share</P><P>{money(q.tollShare)}</P></Row>
+            {detourFee ? <Row><P style={{ flex: 1 }}>Detour fee (pickup at {pickup})</P><P>{money(detourFee)}</P></Row> : null}
             <Row><Text style={{ flex: 1, fontWeight: '800', fontSize: 17 }}>Total for {q.seats} seat{q.seats > 1 ? 's' : ''}</Text><Text style={{ fontWeight: '800', fontSize: 17 }}>{money(q.fare)}</Text></Row>
             <P muted style={{ fontSize: 13 }}>Paid into escrow; released to the driver when you tap "Arrived safely".</P>
           </>
@@ -213,7 +217,7 @@ export default function RideDetails({ nav, params }) {
           />
         )}
       </View>
-      {checkout ? <Checkout {...{ ride, q, pickup, drop, seats, luggage, nav }} onClose={() => (setCheckout(false), reload())} /> : null}
+      {checkout ? <Checkout {...{ ride, q, pickup, drop, seats, luggage, detourId, nav }} onClose={() => (setCheckout(false), reload())} /> : null}
     </View>
   );
 }

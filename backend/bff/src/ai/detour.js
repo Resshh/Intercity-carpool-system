@@ -10,6 +10,7 @@ import { notify } from '../realtime.js';
 import { bookSeat, stopOf } from '../booking-ops.js';
 import { generate, aiEnabled } from './gemini.js';
 import { log } from '../logger.js';
+import { razorpayEnabled } from '../razorpay.js';
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -131,11 +132,19 @@ async function finalize(d) {
     await c.query(`UPDATE detour_requests SET status = 'accepted' WHERE id = $1`, [d.id]);
   });
   // ponytail: detour km is also shared in the fair split on top of the detour fee; exclude it from the split if judges probe fairness.
-  const passenger = await one('SELECT * FROM users WHERE id = $1', [d.passenger_id]);
-  const booking = await bookSeat(passenger, d.ride_id, { pickup: d.pickup_label, drop: d.drop_stop, seats: d.seats, detourFee: d.extra_fare });
-  await notify(d.passenger_id, 'detour', 'Detour accepted — seat booked ✅', `Pickup at ${d.pickup_label}. Fare ₹${booking.fare} (incl. ₹${d.extra_fare} detour).`, { rideId: d.ride_id, bookingId: booking.id });
   const ride = await one('SELECT driver_id FROM rides WHERE id = $1', [d.ride_id]);
   await notify(ride.driver_id, 'detour', 'Route updated', `New stop added: ${d.pickup_label}. Everyone agreed.`, { rideId: d.ride_id });
+  if (razorpayEnabled()) {
+    // Never book unpaid: the stop is on the route now; the passenger pays (fare + detour fee) to take the seat.
+    await notify(d.passenger_id, 'detour', 'Detour accepted: pay to confirm your seat', `Pickup at ${d.pickup_label}. Pay the fare plus ₹${d.extra_fare} detour fee to book.`, {
+      rideId: d.ride_id, detourId: d.id, needsPayment: true, pickup: d.pickup_label, drop: d.drop_stop, seats: d.seats, detourFee: Number(d.extra_fare),
+    });
+    return view({ ...d, status: 'accepted' });
+  }
+  const passenger = await one('SELECT * FROM users WHERE id = $1', [d.passenger_id]);
+  const booking = await bookSeat(passenger, d.ride_id, { pickup: d.pickup_label, drop: d.drop_stop, seats: d.seats, detourFee: d.extra_fare });
+  await one('UPDATE detour_requests SET booking_id = $2 WHERE id = $1 RETURNING id', [d.id, booking.id]);
+  await notify(d.passenger_id, 'detour', 'Detour accepted — seat booked ✅', `Pickup at ${d.pickup_label}. Fare ₹${booking.fare} (incl. ₹${d.extra_fare} detour).`, { rideId: d.ride_id, bookingId: booking.id });
   return view({ ...d, status: 'accepted' }, booking);
 }
 

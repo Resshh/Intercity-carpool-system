@@ -67,6 +67,9 @@ await bookSeat(U.Anu, tvmAdoor.id, { pickup: 'Thiruvananthapuram', drop: 'Kottar
 await bookSeat(U.Joseph, tvmKochi.id, { pickup: 'Kollam', drop: 'Alappuzha', luggage: 'medium' });
 await bookSeat(U.Anu, live.id, { pickup: 'Kilimanoor', drop: 'Adoor' });
 await bookSeat(U.Divya, live.id, { pickup: 'Thiruvananthapuram', drop: 'Pathanamthitta' });
+// Seeded bookings count as already paid so the demo shows "Paid". No Razorpay payment id: refunds for these
+// are never sent to Razorpay (settleRefunds skips rows without one).
+await pool.query('UPDATE escrow_payments SET paid_amount = amount WHERE paid_amount IS NULL');
 
 const reviews = [
   ['Arun', 'Anu', 5, 'Punctual and drove very safely on MC Road.'],

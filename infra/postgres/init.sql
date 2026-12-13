@@ -95,5 +95,6 @@ CREATE TABLE detour_requests (
   driver_note      TEXT,
   passenger_votes  JSONB NOT NULL DEFAULT '{}',  -- {"<userId>": "accepted"|"rejected"}
   status           TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','accepted','rejected')),
+  booking_id       INT REFERENCES bookings(id),  -- set once the passenger has paid for the detour seat
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );

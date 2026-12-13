@@ -76,6 +76,9 @@ export default function Inbox() {
                 <Text style={{ fontWeight: n.read ? '600' : '700', fontSize: 15 }}>{n.title}</Text>
                 <P>{n.body}</P>
                 {n.data?.needsVote || n.data?.needsDecision ? <DetourActions n={n} /> : null}
+                {n.data?.needsPayment ? (
+                  <Button small title={`Pay to confirm seat`} onPress={() => nav.go('ride', { id: n.data.rideId, pickup: n.data.pickup, drop: n.data.drop, seats: n.data.seats, detourId: n.data.detourId, detourFee: n.data.detourFee })} style={{ alignSelf: 'flex-start' }} />
+                ) : null}
                 {n.data?.rideId ? <Button small variant="ghost" title="Open trip" onPress={() => nav.go('live', { id: n.data.rideId })} style={{ alignSelf: 'flex-start' }} /> : null}
               </Card>
             );

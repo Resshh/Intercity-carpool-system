@@ -17,16 +17,31 @@ const bookingBody = z.object({
   drop: townName,
   seats: z.number().int().min(1).max(6).default(1),
   luggage: z.enum(['none', 'small', 'medium', 'large']).default('small'),
+  detourId: z.number().int().positive().optional(), // paying for a seat the driver agreed to detour for
 });
+
+/** An accepted, unpaid detour of this passenger that matches the booking; its fee is added to the charge. */
+async function detourFor(user, b) {
+  if (!b.detourId) return null;
+  const d = await one('SELECT * FROM detour_requests WHERE id = $1', [b.detourId]);
+  if (!d || d.passenger_id !== user.id) throw new HttpError(404, 'Detour not found');
+  if (d.status !== 'accepted') throw new HttpError(409, 'This detour was not accepted');
+  if (d.booking_id) throw new HttpError(409, 'This detour is already paid for');
+  if (d.ride_id !== b.rideId || d.pickup_label !== b.pickup || d.drop_stop !== b.drop || d.seats !== b.seats) throw new HttpError(400, 'Booking does not match the accepted detour');
+  return d;
+}
 
 // Charges the fare quoted now: the most this passenger can pay. Fares only drop as others join; the difference is refunded on arrival.
 r.post('/payments/order', async (req, res) => {
   const b = parse(bookingBody, req.body);
   const ride = await loadRide(b.rideId);
-  const { p, d, fare } = await quoteBooking(ride, req.user, b);
+  const { p, d, fare: share } = await quoteBooking(ride, req.user, b);
+  const detour = await detourFor(req.user, b);
+  const fare = share + Number(detour?.extra_fare || 0);
   // The booking details live on the order at Razorpay, so verify never trusts the client for them.
   const order = await createOrder(fare, `ride${ride.id}-u${req.user.id}-${Date.now()}`, {
     userId: String(req.user.id), rideId: String(ride.id), pickup: p.name, drop: d.name, seats: String(b.seats), luggage: b.luggage,
+    ...(detour && { detourId: String(detour.id), detourFee: String(detour.extra_fare) }),
   });
   res.status(201).json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId: cfg.razorpayKeyId, name: req.user.name, email: req.user.email });
 });
@@ -46,7 +61,10 @@ r.post('/payments/verify', async (req, res) => {
   try {
     const booking = await bookSeat(req.user, Number(n.rideId), {
       pickup: n.pickup, drop: n.drop, seats: Number(n.seats), luggage: n.luggage, payment: { id: b.paymentId, amount: paid },
+      detourFee: Number(n.detourFee || 0),
     });
+    // ponytail: two orders for one detour could both be paid in a race; booking_id below then points at the last one.
+    if (n.detourId) await one('UPDATE detour_requests SET booking_id = $2 WHERE id = $1 RETURNING id', [Number(n.detourId), booking.id]);
     res.status(201).json(booking);
   } catch (e) {
     if (e.code === '23505') return res.json(await already()); // a parallel verify booked it first
