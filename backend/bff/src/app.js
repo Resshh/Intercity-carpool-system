@@ -13,7 +13,7 @@ import { emitTo } from './realtime.js';
 import { HttpError } from './http.js';
 import { towns } from './routing.js';
 import authRoutes from './routes/auth.js';
-import rideRoutes, { liveData } from './routes/rides.js';
+import rideRoutes, { liveData, publicRides } from './routes/rides.js';
 import bookingRoutes from './routes/bookings.js';
 import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
@@ -66,6 +66,7 @@ export function createApp() {
 
   // Public: town names for the search box on the logged-out home page.
   app.get('/towns', (_req, res) => res.json(towns.map((t) => t.name).sort()));
+  app.use(publicRides);
 
   // ---- Everything below requires login ----
   app.use(requireAuth(loadUser));

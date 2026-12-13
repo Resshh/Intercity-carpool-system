@@ -10,7 +10,7 @@ export default function Map({ height = 260, routes, markers, car }) {
   const send = () => web.current?.injectJavaScript(`update(${json}); true;`);
   useEffect(send, [json]);
   return (
-    <View style={{ height, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: '#1C1917' }}>
+    <View style={{ height, borderRadius: 16, overflow: 'hidden' }}>
       <WebView ref={web} originWhitelist={['*']} source={{ html: MAP_HTML, baseUrl: 'https://ridesync.app' }} onLoadEnd={send} />
     </View>
   );

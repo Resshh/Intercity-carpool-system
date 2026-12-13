@@ -21,7 +21,9 @@ r.get('/routes/options', async (req, res) => {
   res.set('X-Cache', cacheHit ? 'HIT' : 'MISS').json({ routes, defaultFuelCostPerKm: defaultFuelCostPerKm() });
 });
 
-r.get('/rides/search', async (req, res) => {
+// Public (mounted before requireAuth): signed-out visitors can search; booking still needs login.
+export const publicRides = Router();
+publicRides.get('/rides/search', async (req, res) => {
   const s = parse(
     z.object({ from: townName, to: townName, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), seats: z.coerce.number().int().min(1).max(6).default(1) }),
     req.query,

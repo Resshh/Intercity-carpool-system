@@ -1,7 +1,7 @@
 // Driver verification: saved as pending -> CDC -> legacy SOAP check -> "You're verified" push.
 import { useState } from 'react';
-import { Text } from 'react-native';
-import { api, useSession, Screen, Card, H1, P, Row, Chip, Button, Input, Notice, ErrorText, Verified, colors } from '@ridesync/shared';
+
+import { api, useSession, Screen, Card, H1, P, Row, Chip, Button, Input, Notice, ErrorText, Verified, colors, Text } from '@ridesync/shared';
 
 export default function Verify({ nav }) {
   const { me, refreshMe } = useSession();
@@ -32,7 +32,7 @@ export default function Verify({ nav }) {
           <Button title="Offer a ride" onPress={() => nav.tab('publish')} />
         </Card>
       ) : null}
-      {d?.status === 'pending' ? <Notice>⏳ Checking with the transport authority… you'll get a notification in a few seconds.</Notice> : null}
+      {d?.status === 'pending' ? <Notice>Checking with the transport authority… you'll get a notification in a few seconds.</Notice> : null}
       {d?.status === 'rejected' ? <Notice tone="danger">Verification failed: {d.rejectReason || 'please check your details'}</Notice> : null}
 
       {d?.status !== 'verified' ? (

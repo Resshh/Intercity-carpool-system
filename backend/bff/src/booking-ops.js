@@ -27,7 +27,7 @@ export async function bookSeat(user, rideId, { pickup, drop, seats = 1, luggage 
   return tx(async (c) => {
     const ride = (await c.query('SELECT * FROM rides WHERE id = $1 FOR UPDATE', [rideId])).rows[0];
     if (!ride) throw new HttpError(404, 'Ride not found');
-    if (ride.status !== 'scheduled') throw new HttpError(409, 'This ride is no longer open for booking');
+    if (ride.status !== 'scheduled' || new Date(ride.depart_at) <= new Date()) throw new HttpError(409, 'This ride is no longer open for booking');
     if (ride.driver_id === user.id) throw new HttpError(403, "You can't book your own ride");
     if (ride.seats_left < seats) throw new HttpError(409, `Only ${ride.seats_left} seat(s) left`);
     const p = stopOf(ride, pickup), d = stopOf(ride, drop);

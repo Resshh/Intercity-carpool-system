@@ -15,4 +15,4 @@ export const screens = {
 };
 
 // Also used by the shell's logged-out landing page.
-export { Hero, SearchBar, Features } from './SearchHero';
+export { Hero, RouteCards, Features, Footer } from './SearchHero';

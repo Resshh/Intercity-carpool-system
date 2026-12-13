@@ -1,11 +1,8 @@
-// Logged-out experience: landing page (hero, search bar, features) with Log in / Sign up in the navbar.
-// Searching while logged out asks for login first, then opens the results.
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { api, useLoad, Screen, Card, Button, Input, Logo, H1, P, Notice, ErrorText, TAGLINE, colors, shadowSm } from '@ridesync/shared';
-import { Hero, SearchBar, Features } from '@ridesync/mfe-ride-search';
+import { View } from 'react-native';
+import { api, Screen, Card, Button, Input, H1, P, Notice, ErrorText, Text, colors } from '@ridesync/shared';
 
-function AuthForm({ mode, setMode, pending, onLogin }) {
+function AuthForm({ mode, setMode, notice, onLogin }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +14,7 @@ function AuthForm({ mode, setMode, pending, onLogin }) {
     try {
       const body = signup ? { name: name.trim(), email: email.trim(), password } : { email: email.trim(), password };
       const r = await api(signup ? '/auth/signup' : '/auth/login', { method: 'POST', body });
-      await onLogin(r.token, pending);
+      await onLogin(r.token);
     } catch (e) {
       setState({ busy: false, error: e });
     }
@@ -25,18 +22,17 @@ function AuthForm({ mode, setMode, pending, onLogin }) {
   const ready = email.includes('@') && password.length >= (signup ? 8 : 1) && (!signup || name.trim().length >= 2);
 
   return (
-    <Screen style={{ paddingTop: 32, maxWidth: 480 }}>
-      <View style={{ gap: 4 }}>
-        <H1>{signup ? 'Create your account' : 'Welcome back'}</H1>
-        <P muted>{TAGLINE}</P>
+    <Screen style={{ paddingTop: 48, maxWidth: 440 }}>
+      <View style={{ gap: 6 }}>
+        <H1>{signup ? 'Create your account' : 'Log in to RideSync'}</H1>
+        <P muted>{signup ? 'Book seats as a rider. Get verified later to offer rides.' : 'Use the email and password you signed up with.'}</P>
       </View>
-      {pending ? <Notice>Log in to see rides from {pending.from} to {pending.to}.</Notice> : null}
-      <Card style={{ gap: 12 }}>
-        {signup ? <Input label="Full name" placeholder="e.g. Anjali Nair" value={name} onChangeText={setName} autoComplete="name" /> : null}
+      {notice ? <Notice>{notice}</Notice> : null}
+      <Card style={{ gap: 14, padding: 20 }}>
+        {signup ? <Input label="Full name" placeholder="Anjali Nair" value={name} onChangeText={setName} autoComplete="name" /> : null}
         <Input label="Email" placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} />
         <Input
-          label={signup ? 'Password (8+ characters)' : 'Password'}
-          placeholder="••••••••"
+          label={signup ? 'Password (at least 8 characters)' : 'Password'}
           secureTextEntry
           autoCapitalize="none"
           autoComplete={signup ? 'new-password' : 'current-password'}
@@ -45,59 +41,20 @@ function AuthForm({ mode, setMode, pending, onLogin }) {
           onSubmitEditing={() => ready && submit()}
         />
         <ErrorText error={state.error} />
-        <Button variant="accent" title={signup ? 'Sign up' : 'Log in'} onPress={submit} loading={state.busy} disabled={!ready} />
+        <Button title={signup ? 'Create account' : 'Log in'} onPress={submit} loading={state.busy} disabled={!ready} />
       </Card>
-      <Text style={{ textAlign: 'center', color: colors.muted }}>
+      <Text style={{ textAlign: 'center', color: colors.muted, fontSize: 15 }}>
         {signup ? 'Already have an account? ' : 'New to RideSync? '}
-        <Text style={{ color: colors.primary, fontWeight: '900', textDecorationLine: 'underline' }} onPress={() => setMode(signup ? 'login' : 'signup')} accessibilityRole="link">
-          {signup ? 'Log in' : 'Sign up'}
+        <Text style={{ color: colors.primary, fontWeight: '600', textDecorationLine: 'underline' }} onPress={() => setMode(signup ? 'login' : 'signup')} accessibilityRole="link">
+          {signup ? 'Log in' : 'Create an account'}
         </Text>
       </Text>
     </Screen>
   );
 }
 
-function NavButton({ label, active, onPress, filled }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      style={({ pressed }) => ({
-        minHeight: 44, paddingHorizontal: 18, borderRadius: 22, justifyContent: 'center', borderWidth: 2, borderColor: colors.ink,
-        backgroundColor: filled ? colors.primary : active ? colors.accent : colors.bg,
-        ...(pressed ? { transform: [{ translateX: 2 }, { translateY: 2 }] } : shadowSm),
-      })}
-    >
-      <Text style={{ fontWeight: '900', fontSize: 15, color: filled ? '#fff' : colors.ink }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-export default function Login({ onLogin }) {
-  const towns = useLoad(() => api('/towns'), []).data || [];
-  const [view, setView] = useState('home'); // 'home' | 'login' | 'signup'
-  const [pending, setPending] = useState(null); // search to run after login
-
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bgSoft }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 64, backgroundColor: colors.bg, borderBottomWidth: 2, borderColor: colors.ink }}>
-        <Pressable style={{ flex: 1 }} onPress={() => (setView('home'), setPending(null))} accessibilityRole="link" accessibilityLabel="RideSync home">
-          <Logo size={26} />
-        </Pressable>
-        <NavButton label="Log in" active={view === 'login'} onPress={() => setView('login')} />
-        <NavButton label="Sign up" active={view === 'signup'} onPress={() => setView('signup')} filled />
-      </View>
-
-      {view === 'home' ? (
-        <Screen wide style={{ gap: 28, paddingTop: 28 }}>
-          <Hero />
-          <SearchBar towns={towns} onSearch={(q) => (setPending(q), setView('login'))} />
-                    <Features />
-        </Screen>
-      ) : (
-        <AuthForm key={view} mode={view} setMode={setView} pending={pending} onLogin={onLogin} />
-      )}
-    </View>
-  );
+/** Login / sign-up form. The shell shows it in place of any protected page while signed out. */
+export default function Login({ initialMode = 'login', notice, onLogin }) {
+  const [mode, setMode] = useState(initialMode);
+  return <AuthForm key={mode} mode={mode} setMode={setMode} notice={notice} onLogin={onLogin} />;
 }

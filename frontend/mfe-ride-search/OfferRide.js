@@ -1,10 +1,10 @@
 // Offer a ride: one question per screen. From -> To -> route -> AI stops -> time -> seats -> price -> publish.
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { api, useLoad, useSession, Map, Screen, Card, H1, H2, P, Row, Chip, Button, Input, TownInput, Progress, Loading, ErrorText, Notice, Badge, money, isoDate, colors } from '@ridesync/shared';
+import { Pressable, View } from 'react-native';
+import { api, useLoad, useSession, Map, Screen, Card, H1, H2, P, Row, Chip, Button, Input, TownInput, Progress, Loading, ErrorText, Notice, Badge, money, isoDate, colors, Text } from '@ridesync/shared';
 
 const STEPS = ['Leaving from', 'Going to', 'Choose your route', 'Pickup & drop-off stops', 'When are you leaving?', 'Seats & luggage', 'Price per km', 'Ready to publish'];
-const ROUTE_COLORS = [colors.primary, colors.success, '#6366F1'];
+const ROUTE_COLORS = [colors.primary, '#B7791F', '#4A6FA5'];
 
 export default function OfferRide({ nav }) {
   const { me } = useSession();
@@ -114,20 +114,20 @@ export default function OfferRide({ nav }) {
           <>
             {ai ? (
               <>
-                <Notice>{ai.ai ? '✨ Gemini picked these stops from real towns on your route. Tap to remove or add.' : 'AI is unavailable, so here are the towns on your route. Tap to remove or add.'}</Notice>
+                <Notice>{ai.ai ? 'Gemini picked these stops from real towns on your route. Tap to remove or add.' : 'AI is unavailable, so here are the towns on your route. Tap to remove or add.'}</Notice>
                 <Map
                   height={260}
                   routes={[{ points: route.polyline }]}
-                  markers={[ai.stops[0], ...allStops.filter((s) => chosen.includes(s.name)), ai.stops.at(-1)].map((s) => ({ lat: s.lat, lng: s.lng, label: s.name, color: colors.accent }))}
+                  markers={[ai.stops[0], ...allStops.filter((s) => chosen.includes(s.name)), ai.stops.at(-1)].map((s) => ({ lat: s.lat, lng: s.lng, label: s.name, color: colors.road }))}
                 />
                 {allStops.map((s) => {
                   const on = chosen.includes(s.name);
                   return (
                     <Pressable key={s.name} onPress={() => toggle(s.name)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
                       <Card style={{ flexDirection: 'row', gap: 10, alignItems: 'center', opacity: on ? 1 : 0.6 }}>
-                        <Text style={{ fontSize: 20 }}>{on ? '✅' : '⬜'}</Text>
+                        <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.bg, alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>✓</Text> : null}</View>
                         <View style={{ flex: 1 }}>
-                          <Text style={{ fontWeight: '700', fontSize: 15 }}>{s.name} <Text style={{ color: colors.muted, fontWeight: '400' }}>· {Math.round(s.km)} km</Text></Text>
+                          <Text style={{ fontWeight: '600', fontSize: 15 }}>{s.name} <Text style={{ color: colors.muted, fontWeight: '400' }}>· {Math.round(s.km)} km</Text></Text>
                           {s.reason ? <P muted style={{ fontSize: 13 }}>{s.reason}</P> : null}
                         </View>
                         {s.reason && on ? <Badge text="AI pick" color={colors.text} bg={colors.accentSoft} /> : null}
@@ -163,7 +163,7 @@ export default function OfferRide({ nav }) {
 
         {step === 6 && (
           <Card style={{ gap: 12 }}>
-            <Input label="Fuel cost per km (₹) — prefilled from mileage × fuel price" keyboardType="numeric" value={String(f.fuelCostPerKm)} onChangeText={(v) => set({ fuelCostPerKm: v })} />
+            <Input label="Fuel cost per km (₹), worked out from your mileage and today's fuel price" keyboardType="numeric" value={String(f.fuelCostPerKm)} onChangeText={(v) => set({ fuelCostPerKm: v })} />
             <Input label="Total tolls on this route (₹)" keyboardType="numeric" value={String(f.tollTotal)} onChangeText={(v) => set({ tollTotal: v })} />
             <Notice>
               Trip cost {money(route.distanceKm * fuel + toll)} for {route.distanceKm} km. With a full car, a passenger riding the whole way pays about {money(fullCarFare)}.
@@ -176,17 +176,24 @@ export default function OfferRide({ nav }) {
           <Card style={{ gap: 6 }}>
             <H2>{f.from} → {f.to}</H2>
             <P muted>{route.label} · {route.distanceKm} km</P>
-            <P>🕗 {departAt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</P>
-            <P>📍 Stops: {chosen.length ? chosen.join(', ') : 'none'}</P>
-            <P>👤 {seatsN} seats · 🧳 {f.luggageCapacity} luggage</P>
-            <P>⛽ {money(fuel)}/km · tolls {money(toll)}</P>
+            {[
+              ['Leaves', departAt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })],
+              ['Stops', chosen.length ? chosen.join(', ') : 'None'],
+              ['Seats', `${seatsN}, ${f.luggageCapacity} bags`],
+              ['Fuel and tolls', `${money(fuel)} per km, ${money(toll)} tolls`],
+            ].map(([k, v]) => (
+              <Row key={k} style={{ alignItems: 'flex-start', paddingVertical: 6, borderTopWidth: 1, borderColor: colors.border }}>
+                <P muted style={{ width: 120 }}>{k}</P>
+                <P style={{ flex: 1 }}>{v}</P>
+              </Row>
+            ))}
           </Card>
         )}
 
         {state.busy ? <Loading /> : null}
         <ErrorText error={state.error} />
       </Screen>
-      <Row style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 2, borderColor: colors.ink, justifyContent: 'center' }}>
+      <Row style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
         {step > 0 ? <Button variant="ghost" title="Back" onPress={() => setStep(step - 1)} /> : null}
         {step < STEPS.length - 1 ? (
           <Button title="Continue" onPress={() => setStep(step + 1)} disabled={!canNext || state.busy} style={{ flex: 1, maxWidth: 400 }} />

@@ -1,7 +1,7 @@
 // Live trip: map with the moving car, next stop + ETA, share link, SOS, arrived-safely, review.
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Share, Text, View } from 'react-native';
-import { api, useLoad, useSession, useSocketEvent, Map, Card, Row, Button, Input, P, H2, Notice, Loading, ErrorText, Badge, WEB_URL, money, time, colors, shadow } from '@ridesync/shared';
+import { Platform, Share, View } from 'react-native';
+import { api, useLoad, useSession, useSocketEvent, Map, Card, Row, Button, Input, P, H2, Notice, Loading, ErrorText, Badge, WEB_URL, money, time, colors, Text } from '@ridesync/shared';
 
 export default function LiveTrip({ params }) {
   const { me, socket } = useSession();
@@ -21,7 +21,7 @@ export default function LiveTrip({ params }) {
   useSocketEvent(
     socket,
     'alert',
-    useCallback((a) => a.rideId === rideId && setBanner(a.type === 'SOS' ? `🚨 SOS raised by ${a.userName || 'a passenger'}` : `⚠️ Car is ${a.distanceOffRouteKm?.toFixed?.(1) ?? ''} km off the planned route — safety team alerted`), [rideId]),
+    useCallback((a) => a.rideId === rideId && setBanner(a.type === 'SOS' ? `SOS raised by ${a.userName || 'a passenger'}` : `The car is ${a.distanceOffRouteKm?.toFixed?.(1) ?? ''} km off the planned route. Our safety team has been alerted.`), [rideId]),
   );
 
   if (error) return <View style={{ padding: 16 }}><ErrorText error={error} /></View>;
@@ -59,17 +59,17 @@ export default function LiveTrip({ params }) {
         <Map
           height="100%"
           routes={[{ points: trip.polyline }]}
-          markers={trip.stops.map((s) => ({ lat: s.lat, lng: s.lng, label: s.name, color: mine && (s.name === mine.pickup_stop || s.name === mine.drop_stop) ? colors.accent : colors.primary }))}
+          markers={trip.stops.map((s) => ({ lat: s.lat, lng: s.lng, label: s.name, color: mine && (s.name === mine.pickup_stop || s.name === mine.drop_stop) ? colors.road : colors.primary }))}
           car={car && { lat: car.lat, lng: car.lng }}
         />
         {banner ? (
-          <View style={{ position: 'absolute', top: 12, left: 12, right: 12, backgroundColor: colors.danger, padding: 12, borderRadius: 12, ...shadow }}>
+          <View style={{ position: 'absolute', top: 12, left: 12, right: 12, backgroundColor: colors.danger, padding: 12, borderRadius: 10 }}>
             <Text style={{ color: '#fff', fontWeight: '700' }}>{banner}</Text>
           </View>
         ) : null}
       </View>
 
-      <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10, borderWidth: 2, borderBottomWidth: 0, borderColor: colors.ink, ...shadow, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+      <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, gap: 10, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.border, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <Row>
           <H2 style={{ flex: 1 }}>{trip.origin} → {trip.destination}</H2>
           <Badge text={trip.status} color={trip.status === 'active' ? colors.success : colors.muted} bg={colors.bgSoft} />
@@ -98,11 +98,11 @@ export default function LiveTrip({ params }) {
         ) : null}
 
         <Row style={{ flexWrap: 'wrap' }}>
-          <Button small variant="ghost" title="📤 Share trip" onPress={share} />
+          <Button small variant="ghost" title="Share trip" onPress={share} />
           {mine && mine.status !== 'dropped' && trip.status !== 'completed' ? (
             <>
-              <Button small variant="danger" title="🚨 SOS" onPress={() => act(() => api(`/bookings/${mine.id}/sos`, { method: 'POST', body: car ? { lat: car.lat, lng: car.lng } : {} }), 'SOS sent. Our safety team has been alerted.')} />
-              <Button small variant="accent" title="✅ Arrived safely" onPress={() => act(() => api(`/bookings/${mine.id}/arrived`, { method: 'POST' }), 'Glad you made it! Payment released to your driver.')} />
+              <Button small variant="danger" title="SOS" onPress={() => act(() => api(`/bookings/${mine.id}/sos`, { method: 'POST', body: car ? { lat: car.lat, lng: car.lng } : {} }), 'SOS sent. Our safety team has been alerted.')} />
+              <Button small variant="accent" title="Arrived safely" onPress={() => act(() => api(`/bookings/${mine.id}/arrived`, { method: 'POST' }), 'Glad you made it! Payment released to your driver.')} />
             </>
           ) : null}
         </Row>
@@ -112,7 +112,7 @@ export default function LiveTrip({ params }) {
             <Text style={{ fontWeight: '700' }}>Rate your driver</Text>
             <Row>
               {[1, 2, 3, 4, 5].map((n) => (
-                <Text key={n} onPress={() => setReview({ ...review, rating: n })} style={{ fontSize: 30, color: n <= review.rating ? colors.accent : colors.border }} accessibilityRole="button" accessibilityLabel={`${n} stars`}>
+                <Text key={n} onPress={() => setReview({ ...review, rating: n })} style={{ fontSize: 30, color: n <= review.rating ? colors.road : colors.border }} accessibilityRole="button" accessibilityLabel={`${n} stars`}>
                   ★
                 </Text>
               ))}

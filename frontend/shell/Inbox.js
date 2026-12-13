@@ -1,7 +1,7 @@
 // Inbox: live notifications, including detour negotiation votes and driver decisions.
 import { useCallback, useEffect, useState } from 'react';
-import { Text } from 'react-native';
-import { api, useLoad, useSession, useSocketEvent, Screen, Card, Row, Button, P, Notice, Loading, ErrorText, day, time, colors } from '@ridesync/shared';
+
+import { api, useLoad, useSession, useSocketEvent, Screen, Card, Row, Button, P, Notice, Loading, ErrorText, day, time, colors, Text } from '@ridesync/shared';
 
 function DetourActions({ n }) {
   const [res, setRes] = useState(null);
@@ -35,7 +35,7 @@ export default function Inbox() {
       {!data ? <Loading /> : null}
       {data?.length === 0 ? <Notice>Nothing yet. Booking updates, verification results and pickup alerts show up here live.</Notice> : null}
       {data?.map((n, i) => (
-        <Card key={n._id || i} style={{ gap: 6, borderLeftWidth: 4, borderLeftColor: n.read ? colors.border : colors.accent }}>
+        <Card key={n._id || i} style={{ gap: 6, borderLeftWidth: 4, borderLeftColor: n.read ? colors.border : colors.primary }}>
           <Row>
             <Text style={{ flex: 1, fontWeight: '800', fontSize: 15 }}>{n.title}</Text>
             <P muted style={{ fontSize: 12 }}>{day(n.ts)} {time(n.ts)}</P>

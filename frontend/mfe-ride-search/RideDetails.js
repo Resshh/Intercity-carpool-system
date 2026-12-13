@@ -1,9 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Platform, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import {
   api, useLoad, useSession, useSocketEvent, Map, Screen, Card, H1, H2, P, Row, Chip, Button, Timeline, Avatar, Verified, Luggage, Loading, ErrorText, Notice,
-  money, day, colors,
-} from '@ridesync/shared';
+  money, day, colors, Text } from '@ridesync/shared';
 
 export default function RideDetails({ nav, params }) {
   const { socket } = useSession();
@@ -37,7 +36,7 @@ export default function RideDetails({ nav, params }) {
     <Map
       height={wide ? 420 : 240}
       routes={[{ points: ride.route_polyline }]}
-      markers={ride.stops.map((s) => ({ lat: s.lat, lng: s.lng, label: s.name, color: s.name === pickup || s.name === drop ? colors.accent : colors.primary }))}
+      markers={ride.stops.map((s) => ({ lat: s.lat, lng: s.lng, label: s.name, color: s.name === pickup || s.name === drop ? colors.road : colors.primary }))}
     />
   );
 
@@ -59,11 +58,11 @@ export default function RideDetails({ nav, params }) {
         />
       </Card>
       <Card style={{ gap: 8 }}>
-        <Text style={{ fontWeight: '700' }}>Pickup</Text>
+        <Text style={{ fontWeight: '600' }}>Pickup</Text>
         <Row style={{ flexWrap: 'wrap' }}>
           {stopNames.slice(0, -1).map((n) => <Chip key={n} label={n} active={n === pickup} onPress={() => setPickup(n)} />)}
         </Row>
-        <Text style={{ fontWeight: '700' }}>Drop-off</Text>
+        <Text style={{ fontWeight: '600' }}>Drop-off</Text>
         <Row style={{ flexWrap: 'wrap' }}>
           {stopNames.slice(1).map((n) => <Chip key={n} label={n} active={n === drop} onPress={() => setDrop(n)} />)}
         </Row>
@@ -81,7 +80,7 @@ export default function RideDetails({ nav, params }) {
         </Row>
         <Row style={{ flexWrap: 'wrap' }}>
           <Luggage size={ride.luggage_capacity} />
-          <P muted>· 🚭 No smoking · {ride.seats_left} of {ride.seats_total} seats left</P>
+          <P muted>· No smoking · {ride.seats_left} of {ride.seats_total} seats left</P>
         </Row>
         {ride.reviews.map((r, i) => (
           <P key={i} muted style={{ fontSize: 14 }}>
@@ -106,7 +105,7 @@ export default function RideDetails({ nav, params }) {
         )}
       </Card>
       <Card style={{ gap: 8 }}>
-        <Text style={{ fontWeight: '700' }}>Your luggage</Text>
+        <Text style={{ fontWeight: '600' }}>Your luggage</Text>
         <Row style={{ flexWrap: 'wrap' }}>
           {['none', 'small', 'medium', 'large'].map((l) => <Chip key={l} label={l} active={l === luggage} onPress={() => setLuggage(l)} />)}
         </Row>
@@ -129,10 +128,10 @@ export default function RideDetails({ nav, params }) {
           </>
         )}
       </Screen>
-      <View style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 2, borderColor: colors.ink, gap: 6 }}>
+      <View style={{ padding: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border, gap: 6 }}>
         <ErrorText error={booking.error} />
         {ride.isMine ? (
-          <Notice>This is your ride — you can't book a seat on it.</Notice>
+          <Notice>This is your ride, so you can't book a seat on it.</Notice>
         ) : (
           <Button
             variant="accent"

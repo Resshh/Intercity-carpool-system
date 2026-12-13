@@ -19,14 +19,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "RideSync — Share the Ride. Split the Cost.",
+      "name": "RideSync",
       "shortName": "RideSync",
-      "themeColor": "#C2410C",
+      "themeColor": "#071D49",
       "bundler": "metro",
       "output": "single"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-font"
     ],
     "description": "Share the Ride. Split the Cost."
   }

@@ -1,7 +1,7 @@
 // Admin control room: live SOS / route-deviation alerts, users (block / unverify), Grafana link.
 import { useCallback, useState } from 'react';
-import { Linking, Text } from 'react-native';
-import { api, useLoad, useSession, useSocketEvent, Screen, Card, H1, H2, P, Row, Chip, Button, Badge, Loading, ErrorText, Notice, GRAFANA_URL, time, day, colors } from '@ridesync/shared';
+import { Linking } from 'react-native';
+import { api, useLoad, useSession, useSocketEvent, Screen, Card, H1, H2, P, Row, Chip, Button, Badge, Loading, ErrorText, Notice, GRAFANA_URL, time, day, colors, Text } from '@ridesync/shared';
 
 function Alerts() {
   const { socket } = useSession();
@@ -20,9 +20,9 @@ function Alerts() {
       {!data ? <Loading /> : null}
       {data?.length === 0 ? <Notice>All quiet. SOS and route-deviation alerts appear here instantly.</Notice> : null}
       {data?.map((a, i) => (
-        <Card key={a._id || i} style={{ gap: 6, borderLeftWidth: 5, borderLeftColor: a.acknowledged ? colors.border : a.type === 'SOS' ? colors.danger : colors.accent }}>
+        <Card key={a._id || i} style={{ gap: 6, borderLeftWidth: 5, borderLeftColor: a.acknowledged ? colors.border : a.type === 'SOS' ? colors.danger : colors.road }}>
           <Row>
-            <Text style={{ flex: 1, fontWeight: '800', fontSize: 16 }}>{a.type === 'SOS' ? '🚨 SOS' : '⚠️ Route deviation'} · ride #{a.rideId}</Text>
+            <Text style={{ flex: 1, fontWeight: '800', fontSize: 16 }}>{a.type === 'SOS' ? 'SOS' : 'Route deviation'} · ride #{a.rideId}</Text>
             <P muted style={{ fontSize: 13 }}>{day(a.ts)} {time(a.ts)}</P>
           </Row>
           <P muted>
@@ -71,9 +71,9 @@ export default function Admin() {
     <Screen>
       <H1>Safety control room</H1>
       <Row style={{ flexWrap: 'wrap' }}>
-        <Chip label="🚨 Alerts" active={tab === 'alerts'} onPress={() => setTab('alerts')} />
-        <Chip label="👥 Users" active={tab === 'users'} onPress={() => setTab('users')} />
-        <Chip label="📊 Grafana dashboard ↗" onPress={() => Linking.openURL(GRAFANA_URL)} />
+        <Chip label="Alerts" active={tab === 'alerts'} onPress={() => setTab('alerts')} />
+        <Chip label="Users" active={tab === 'users'} onPress={() => setTab('users')} />
+        <Chip label="Open Grafana dashboard" onPress={() => Linking.openURL(GRAFANA_URL)} />
       </Row>
       {tab === 'alerts' ? <Alerts /> : <Users />}
     </Screen>

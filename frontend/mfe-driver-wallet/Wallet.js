@@ -1,7 +1,7 @@
 // Driver wallet: escrow held vs released (live via CDC), and detour-negotiator preferences.
 import { useCallback, useState } from 'react';
-import { Switch, Text } from 'react-native';
-import { api, useLoad, useSession, useSocketEvent, Screen, Card, H1, H2, P, Row, Button, Input, Loading, ErrorText, Notice, Badge, money, day, colors } from '@ridesync/shared';
+import { Switch } from 'react-native';
+import { api, useLoad, useSession, useSocketEvent, Screen, Card, H1, H2, P, Row, Button, Input, Loading, ErrorText, Notice, Badge, money, day, colors, Text } from '@ridesync/shared';
 
 function Preferences() {
   const { me, refreshMe } = useSession();
@@ -15,7 +15,7 @@ function Preferences() {
     );
   return (
     <Card style={{ gap: 12 }}>
-      <H2>🤖 Detour agent rules</H2>
+      <H2>Detour rules</H2>
       <P muted>When a passenger asks for a pickup off your route, your AI agent checks these rules first.</P>
       <Input label="Max extra minutes" keyboardType="numeric" value={f.maxDetourMinutes} onChangeText={(v) => setF({ ...f, maxDetourMinutes: v })} />
       <Input label="Minimum ₹ per extra km" keyboardType="numeric" value={f.minRatePerKm} onChangeText={(v) => setF({ ...f, minRatePerKm: v })} />

@@ -1,5 +1,5 @@
-import { Text, View } from 'react-native';
-import { useSession, Screen, Card, Button, Avatar, Verified, Badge, H2, P, Row, colors } from '@ridesync/shared';
+import { View } from 'react-native';
+import { useSession, Screen, Card, Button, Avatar, Verified, Badge, H2, P, Row, colors, Text } from '@ridesync/shared';
 
 export default function Profile() {
   const { me, logout, nav } = useSession();
@@ -26,8 +26,8 @@ export default function Profile() {
           <P muted>Not a driver yet. Anyone can book; get verified to offer rides.</P>
         )}
       </Card>
-      {d?.status === 'verified' ? <Button title="💰 Driver wallet" onPress={() => nav.go('wallet')} /> : null}
-      <Button variant="ghost" title={d?.status === 'verified' ? 'Driver verification details' : '🪪 Become a verified driver'} onPress={() => nav.go('verify')} />
+      {d?.status === 'verified' ? <Button title="Driver wallet" onPress={() => nav.go('wallet')} /> : null}
+      <Button variant="ghost" title={d?.status === 'verified' ? 'Driver verification details' : 'Become a verified driver'} onPress={() => nav.go('verify')} />
       <Button variant="ghost" title="Log out" onPress={logout} />
       <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 12 }}>RideSync demo build</Text>
     </Screen>
