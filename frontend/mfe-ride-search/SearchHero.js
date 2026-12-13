@@ -135,13 +135,11 @@ export function Hero(props) {
   );
 }
 
+// Only routes the demo data has rides on.
 export const POPULAR = [
-  ['Thiruvananthapuram', 'Kochi'],
-  ['Kochi', 'Kozhikode'],
   ['Thiruvananthapuram', 'Pathanamthitta'],
-  ['Kochi', 'Bengaluru'],
-  ['Thiruvananthapuram', 'Chennai'],
   ['Thiruvananthapuram', 'Adoor'],
+  ['Thiruvananthapuram', 'Kochi'],
 ];
 
 const MiniRoute = () => (

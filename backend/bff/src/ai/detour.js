@@ -84,7 +84,8 @@ export async function requestDetour(user, rideId, pickup, dropStop, seats = 1) {
   if (qt.ride.driver_id === user.id) throw new HttpError(403, "You can't request a detour on your own ride");
   if (qt.ride.seats_left < seats) throw new HttpError(409, 'Not enough seats left');
   const prefs = await one('SELECT max_detour_minutes, min_rate_per_km, auto_accept_detours FROM driver_profiles WHERE user_id = $1', [qt.ride.driver_id]);
-  const withinRules = qt.extraMinutes <= prefs.max_detour_minutes && qt.extraFare / qt.extraKm >= prefs.min_rate_per_km;
+  // Compare the rate itself: the fee is rounded to whole rupees, which could dip just under the minimum.
+  const withinRules = qt.extraMinutes <= prefs.max_detour_minutes && qt.ratePerKm >= Number(prefs.min_rate_per_km);
   const verdict = withinRules ? 'accept' : 'decline';
   const note = await driverAgentNote(qt, prefs, verdict);
   const auto = prefs.auto_accept_detours && withinRules;

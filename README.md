@@ -81,7 +81,7 @@ npm run sim -- --ride <id> [--offroute]   # replay GPS for a ride (logs in as ar
 ## Accounts
 
 Log in with **email + password**, or sign up from the navbar. Passwords are hashed with scrypt.
-`npm run seed` creates 8 demo users (`<firstname>@ridesync.demo`: an admin, verified drivers and passengers), all with the password from `DEMO_PASSWORD` in `.env`.
+`npm run seed` creates 4 demo users (`<firstname>@ridesync.demo`: an admin, a verified driver and two passengers), all with the password from `DEMO_PASSWORD` in `.env`.
 The account list is kept outside the repo, not in git.
 
 ## Where each judged area lives

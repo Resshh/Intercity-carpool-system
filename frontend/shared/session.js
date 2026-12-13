@@ -32,5 +32,7 @@ export function useLoad(fn, deps = []) {
   useEffect(() => {
     reload();
   }, [reload]);
-  return { ...state, reload, setData: (data) => setState((s) => ({ ...s, data })) };
+  // setData takes a value or an updater (prev => next), like React's setState. Live socket updates use the updater.
+  const setData = useCallback((v) => setState((s) => ({ ...s, data: typeof v === 'function' ? v(s.data) : v })), []);
+  return { ...state, reload, setData };
 }

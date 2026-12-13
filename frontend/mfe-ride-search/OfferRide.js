@@ -1,7 +1,16 @@
 // Offer a ride: one question per screen. From -> To -> route -> AI stops -> time -> seats -> price -> publish.
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { api, useLoad, useSession, Map, Screen, Card, H1, H2, P, Row, Chip, Button, Input, TownInput, Progress, Loading, ErrorText, Notice, Badge, money, isoDate, colors, Text } from '@ridesync/shared';
+
+const TIMES = ['05:00', '06:00', '07:00', '08:00', '09:00', '12:00', '15:00', '18:00', '21:00'];
+const NEXT_DAYS = () => Array.from({ length: 7 }, (_, i) => isoDate(Date.now() + i * 86400000));
+const dayLabel = (d, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow'
+  : new Date(`${d}T00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }));
+const clock = (t) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const pickerBox = { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.field, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, alignSelf: 'flex-start' };
+const webPicker = { border: 0, outline: 'none', background: 'transparent', fontSize: 15, fontFamily: 'SchibstedGrotesk_500Medium, system-ui', color: colors.ink, cursor: 'pointer' };
+const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 };
 
 const STEPS = ['Leaving from', 'Going to', 'Choose your route', 'Pickup & drop-off stops', 'When are you leaving?', 'Seats & luggage', 'Price per km', 'Ready to publish'];
 const ROUTE_COLORS = [colors.primary, '#B7791F', '#4A6FA5'];
@@ -142,8 +151,37 @@ export default function OfferRide({ nav }) {
 
         {step === 4 && (
           <Card style={{ gap: 12 }}>
-            <Input label="Date" placeholder="YYYY-MM-DD" value={f.date} onChangeText={(v) => set({ date: v })} />
-            <Input label="Departure time (24h)" placeholder="08:00" value={f.time} onChangeText={(v) => set({ time: v })} />
+            <Text style={{ fontWeight: '600', color: colors.muted }}>Date</Text>
+            <View style={wrap}>
+              {NEXT_DAYS().map((d, i) => <Chip key={d} label={dayLabel(d, i)} active={f.date === d} onPress={() => set({ date: d })} />)}
+            </View>
+            {Platform.OS === 'web' ? (
+              <View style={pickerBox}>
+                <Text style={{ color: colors.muted }}>Another date</Text>
+                <input type="date" aria-label="Pick a date" min={isoDate(Date.now())} value={f.date} onChange={(e) => e.target.value && set({ date: e.target.value })} style={webPicker} />
+              </View>
+            ) : null}
+
+            <Text style={{ fontWeight: '600', color: colors.muted, marginTop: 8 }}>Departure time</Text>
+            <View style={wrap}>
+              {TIMES.map((t) => (
+                <Chip key={t} label={clock(t)} active={f.time === t} disabled={new Date(`${f.date}T${t}`) <= new Date()} onPress={() => set({ time: t })} />
+              ))}
+            </View>
+            {Platform.OS === 'web' ? (
+              <View style={pickerBox}>
+                <Text style={{ color: colors.muted }}>Exact time</Text>
+                <input type="time" aria-label="Pick a time" step={300} value={f.time} onChange={(e) => e.target.value && set({ time: e.target.value })} style={webPicker} />
+              </View>
+            ) : (
+              <Input label="Exact time (24h)" placeholder="08:00" value={f.time} onChangeText={(v) => set({ time: v })} />
+            )}
+
+            {isNaN(departAt) ? null : departAt > new Date() ? (
+              <P>Leaving <Text style={{ fontWeight: '700', color: colors.ink }}>{dayLabel(f.date, NEXT_DAYS().indexOf(f.date))} at {clock(f.time)}</Text></P>
+            ) : (
+              <ErrorText error="That time has already passed. Pick a later one." />
+            )}
           </Card>
         )}
 

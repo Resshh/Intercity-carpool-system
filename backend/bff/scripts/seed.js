@@ -15,7 +15,8 @@ await pool.query('TRUNCATE detour_requests, escrow_payments, bookings, rides, dr
 for (const c of ['gps_logs', 'reviews', 'alerts', 'notifications', 'ai_conversations']) await mongo.collection(c).deleteMany({});
 await redis.flushdb();
 
-const users = [['Meera Nair', true], ['Arun Kumar'], ['Priya Menon'], ['Rahul Varghese'], ['Fathima Rasheed'], ['Anu Thomas'], ['Joseph Mathew'], ['Divya Pillai']];
+// One admin, one verified driver, two passengers (Joseph becomes a driver in the verification demo).
+const users = [['Meera Nair', true], ['Arun Kumar'], ['Anu Thomas'], ['Joseph Mathew']];
 const emailOf = (name) => `${name.split(' ')[0].toLowerCase()}@ridesync.demo`;
 const pwHash = hashPassword(DEMO_PASSWORD); // ponytail: one shared demo password, one hash
 const U = {};
@@ -24,9 +25,6 @@ for (const [name, admin] of users)
 
 const drivers = [
   ['Arun', 'KL07 2015 0012344', 'KL 01 AB 1234', 'Maruti Swift Dzire', 4, 'medium', false],
-  ['Priya', 'KL03 2018 0045672', 'KL 03 C 4521', 'Hyundai Creta', 4, 'large', false],
-  ['Rahul', 'KL07 2012 0098768', 'KL 07 BZ 9087', 'Toyota Innova', 6, 'large', false],
-  ['Fathima', 'KL11 2019 0034560', 'KL 11 AK 7788', 'Honda City', 4, 'medium', true],
 ];
 for (const [n, lic, veh, model, seats, lug, auto] of drivers)
   await pool.query(
@@ -34,6 +32,9 @@ for (const [n, lic, veh, model, seats, lug, auto] of drivers)
        luggage_capacity, status, auto_accept_detours) VALUES ($1,$2,$3,'1990-05-14',$4,$5,$6,$7,$8,'verified',$9)`,
     [U[n].id, encrypt(lic), last4(lic), encrypt(veh), last4(veh), model, seats, lug, auto],
   );
+
+// Arun's detour rules: real detours off the highway and back take 25+ minutes, so allow up to 30.
+await pool.query("UPDATE driver_profiles SET max_detour_minutes = 30 WHERE user_id = $1", [U.Arun.id]);
 
 // Dates in India time, relative to today so the demo always has upcoming rides.
 const istDate = (plusDays) => new Date(Date.now() + 5.5 * 3600e3 + plusDays * 86400e3).toISOString().slice(0, 10);
@@ -50,14 +51,12 @@ async function ride(driver, from, to, routeIndex, depart, { seats = 3, toll = 0,
   );
 }
 
-// Connecting-rides demo: Arun TVM -> Adoor (arrives ~10:30), Priya Adoor -> Pathanamthitta at 11:00. Direct ride only at 15:00.
+// All rides are Arun's, spread out so they never overlap.
+// Connecting-rides demo: TVM -> Adoor (arrives ~10:30), then Adoor -> Pathanamthitta at 11:00. Direct ride only at 15:00.
 const tvmAdoor = await ride('Arun', 'Thiruvananthapuram', 'Adoor', 0, at(1, '09:00'));
-await ride('Priya', 'Adoor', 'Pathanamthitta', 0, at(1, '11:00'));
-await ride('Rahul', 'Thiruvananthapuram', 'Pathanamthitta', 0, at(1, '15:00'), { seats: 5 });
-const tvmKochi = await ride('Fathima', 'Thiruvananthapuram', 'Kochi', 1, at(1, '07:00'), { toll: 120 });
-await ride('Rahul', 'Kochi', 'Kozhikode', 0, at(2, '06:30'), { seats: 5, toll: 85 });
-await ride('Arun', 'Kochi', 'Bengaluru', 0, at(3, '05:30'), { toll: 640 });
-await ride('Priya', 'Thiruvananthapuram', 'Chennai', 0, at(3, '04:00'), { toll: 910 });
+await ride('Arun', 'Adoor', 'Pathanamthitta', 0, at(1, '11:00'));
+await ride('Arun', 'Thiruvananthapuram', 'Pathanamthitta', 0, at(1, '15:00'));
+const tvmKochi = await ride('Arun', 'Thiruvananthapuram', 'Kochi', 1, at(2, '07:00'), { toll: 120 });
 // Live-trip demo ride (today, starts in 30 min).
 const live = await ride('Arun', 'Thiruvananthapuram', 'Pathanamthitta', 0, new Date(Date.now() + 30 * 60e3).toISOString(), {
   keepStops: ['Kilimanoor', 'Kottarakkara', 'Adoor'],
@@ -66,7 +65,7 @@ const live = await ride('Arun', 'Thiruvananthapuram', 'Pathanamthitta', 0, new D
 await bookSeat(U.Anu, tvmAdoor.id, { pickup: 'Thiruvananthapuram', drop: 'Kottarakkara' });
 await bookSeat(U.Joseph, tvmKochi.id, { pickup: 'Kollam', drop: 'Alappuzha', luggage: 'medium' });
 await bookSeat(U.Anu, live.id, { pickup: 'Kilimanoor', drop: 'Adoor' });
-await bookSeat(U.Divya, live.id, { pickup: 'Thiruvananthapuram', drop: 'Pathanamthitta' });
+await bookSeat(U.Joseph, live.id, { pickup: 'Thiruvananthapuram', drop: 'Pathanamthitta' });
 // Seeded bookings count as already paid so the demo shows "Paid". No Razorpay payment id: refunds for these
 // are never sent to Razorpay (settleRefunds skips rows without one).
 await pool.query('UPDATE escrow_payments SET paid_amount = amount WHERE paid_amount IS NULL');
@@ -74,15 +73,13 @@ await pool.query('UPDATE escrow_payments SET paid_amount = amount WHERE paid_amo
 const reviews = [
   ['Arun', 'Anu', 5, 'Punctual and drove very safely on MC Road.'],
   ['Arun', 'Joseph', 4, 'Smooth ride, AC worked well.'],
-  ['Priya', 'Divya', 5, 'Lots of luggage space, very friendly.'],
-  ['Rahul', 'Anu', 4, 'Comfortable Innova, slight delay at pickup.'],
-  ['Fathima', 'Joseph', 5, 'Great conversation, on time.'],
+  ['Arun', 'Anu', 5, 'Great conversation, on time.'],
 ];
 await mongo.collection('reviews').insertMany(
   reviews.map(([to, from, rating, text], i) => ({ toUserId: U[to].id, fromUserId: U[from].id, rating, text, createdAt: new Date(Date.now() - (i + 1) * 86400e3) })),
 );
 
-console.log(`Seeded ${users.length} users, 4 verified drivers, rides and bookings. Live-trip demo ride id: ${live.id}`);
+console.log(`Seeded ${users.length} users (1 admin, 1 verified driver, 2 passengers), rides and bookings. Live-trip demo ride id: ${live.id}`);
 console.log('Log in as <firstname>@ridesync.demo with DEMO_PASSWORD from .env (meera@ridesync.demo = admin).');
 await closeStores();
 process.exit(0);

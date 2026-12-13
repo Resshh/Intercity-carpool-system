@@ -81,7 +81,10 @@ async function runTool(name, args, user, confirmed) {
       const place = await geocode(args.pickup_place);
       if (!place) return { error: `Could not find "${args.pickup_place}" on the map.` };
       const qt = await detourQuote(args.ride_id, place, args.drop_stop);
-      return { quote: { pickup: place.label, extraKm: qt.extraKm, extraMinutes: qt.extraMinutes, extraFareRupees: qt.extraFare, passengersToAsk: qt.affectedPassengers.length } };
+      // The full price on the new route, worked out like the payment, so the AI never adds numbers up itself.
+      const newRide = { ...qt.ride, stops: qt.route.stops, distance_km: qt.route.distanceKm };
+      const { fare } = await quoteBooking(newRide, user, { pickup: place.label, drop: qt.dropStop, seats: args.seats || 1 });
+      return { quote: { pickup: place.label, extraKm: qt.extraKm, extraMinutes: qt.extraMinutes, extraFareRupees: qt.extraFare, totalToPayRupees: Math.round((fare + qt.extraFare) * 100) / 100, passengersToAsk: qt.affectedPassengers.length } };
     }
     case 'request_detour': {
       if (!confirmed) return { error: 'Not confirmed. Ask the user to confirm the detour price first.' };
