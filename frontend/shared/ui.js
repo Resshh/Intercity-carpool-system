@@ -102,14 +102,15 @@ export function Input({ label, style, onFocus, onBlur, ...props }) {
   );
 }
 
-export const Chip = ({ label, onPress, active }) => (
+export const Chip = ({ label, onPress, active, disabled }) => (
   <Pressable
     onPress={onPress}
+    disabled={disabled}
     accessibilityRole="button"
-    accessibilityState={{ selected: !!active }}
-    style={({ pressed }) => [s.chip, active && { backgroundColor: colors.primary, borderColor: colors.primary }, pressed && s.pressed]}
+    accessibilityState={{ selected: !!active, disabled: !!disabled }}
+    style={({ pressed }) => [s.chip, active && { backgroundColor: colors.primary, borderColor: colors.primary }, pressed && s.pressed, disabled && { opacity: 0.4 }]}
   >
-    <Text style={{ color: active ? '#fff' : colors.ink, fontWeight: '500', fontSize: 14 }}>{label}</Text>
+    <Text style={{ color: active ? '#fff' : colors.ink, fontWeight: '500', fontSize: 14, textDecorationLine: disabled ? 'line-through' : 'none' }}>{label}</Text>
   </Pressable>
 );
 

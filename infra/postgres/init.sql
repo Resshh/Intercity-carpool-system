@@ -72,7 +72,10 @@ CREATE TABLE escrow_payments (
   booking_id  INT NOT NULL UNIQUE REFERENCES bookings(id),
   amount      NUMERIC(10,2) NOT NULL,
   status      TEXT NOT NULL DEFAULT 'held' CHECK (status IN ('held','released','refunded')),
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  razorpay_payment_id TEXT UNIQUE,              -- set when paid through Razorpay; UNIQUE = one payment, one booking
+  paid_amount         NUMERIC(10,2),            -- what Razorpay charged (the fare quoted at booking)
+  refunded_amount     NUMERIC(10,2) NOT NULL DEFAULT 0
 );
 
 CREATE TABLE detour_requests (

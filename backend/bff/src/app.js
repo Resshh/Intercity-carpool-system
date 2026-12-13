@@ -15,6 +15,7 @@ import { towns } from './routing.js';
 import authRoutes from './routes/auth.js';
 import rideRoutes, { liveData, publicRides } from './routes/rides.js';
 import bookingRoutes from './routes/bookings.js';
+import paymentRoutes from './routes/payments.js';
 import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
 import aiRoutes from './routes/ai.js';
@@ -74,6 +75,7 @@ export function createApp() {
   app.use('/ai', aiRoutes);
   app.use(rideRoutes);
   app.use(bookingRoutes);
+  app.use(paymentRoutes);
   app.use(meRoutes);
 
   app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));

@@ -7,6 +7,7 @@ import { loadBooking } from '../rides-store.js';
 import { recomputeFares } from '../booking-ops.js';
 import { produce, T } from '../kafka.js';
 import { m } from '../metrics.js';
+import { settleRefunds } from '../razorpay.js';
 
 const r = Router();
 const asPassenger = requireBookingPassenger(loadBooking);
@@ -27,6 +28,7 @@ r.post('/bookings/:id/arrived', asPassenger, async (req, res) => {
     await c.query(`UPDATE bookings SET status = 'dropped' WHERE id = $1`, [req.booking.id]);
     await c.query(`UPDATE escrow_payments SET status = 'released', updated_at = now() WHERE booking_id = $1 AND status = 'held'`, [req.booking.id]);
   });
+  await settleRefunds([req.booking.id]); // fare dropped since paying (others joined)? refund the difference
   await produce(T.alerts, req.booking.ride_id, {
     type: 'ARRIVED', rideId: req.booking.ride_id, userId: req.user.id, userName: req.user.name, stop: req.booking.drop_stop, ts: new Date().toISOString(),
   });
@@ -42,6 +44,7 @@ r.post('/bookings/:id/cancel', asPassenger, async (req, res) => {
     await c.query('UPDATE rides SET seats_left = seats_left + $2 WHERE id = $1', [ride.id, req.booking.seats]);
     await recomputeFares(c, ride); // remaining passengers now share the cost differently
   });
+  await settleRefunds([req.booking.id]);
   res.json({ ok: true, status: 'cancelled', refunded: true });
 });
 

@@ -18,14 +18,15 @@ const SCREENS = {
   ...tripTracker.screens,
   ...driverWallet.screens,
   ...adminMfe.screens,
-  inbox: { component: Inbox, title: 'Inbox' },
+  inbox: { component: Inbox, title: 'Notifications' },
   profile: { component: Profile, title: 'Profile' },
 };
 const TABS = [
   ['search', 'Find a ride'],
   ['publish', 'Offer a ride'],
   ['rides', 'Your rides'],
-  ['inbox', 'Inbox'],
+  ['assistant', 'AI assistant'],
+  ['inbox', 'Notifications'], // a bell in the wide navbar
   ['profile', 'Profile'],
 ];
 
@@ -43,7 +44,22 @@ const HOME = { name: 'search', params: {} };
 const AUTH = { login: 'Log in', signup: 'Sign up' };
 const PUBLIC = new Set(['search', 'results', ...Object.keys(AUTH)]);
 const ROOTS = new Set([...TABS.map(([n]) => n), 'admin', ...Object.keys(AUTH)]);
-const GUEST_TABS = [['search', 'Find a ride'], ['login', 'Log in'], ['signup', 'Sign up']];
+const GUEST_TABS = [['search', 'Find a ride'], ['assistant', 'AI assistant'], ['login', 'Log in'], ['signup', 'Sign up']];
+const SHORT = { assistant: 'Assistant', inbox: 'Alerts' }; // phone bottom bar: six tabs share the width
+
+/** Bell drawn from views (no icon library), with the unread count as a red dot. */
+const Bell = ({ unread }) => (
+  <View style={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'flex-end' }}>
+    <View style={{ width: 14, height: 13, borderWidth: 2, borderBottomWidth: 0, borderColor: '#fff', borderTopLeftRadius: 7, borderTopRightRadius: 7 }} />
+    <View style={{ width: 20, height: 2, borderRadius: 1, backgroundColor: '#fff' }} />
+    <View style={{ width: 5, height: 3, marginTop: 1, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: '#fff' }} />
+    {unread ? (
+      <View style={{ position: 'absolute', top: -6, right: -9, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{unread > 9 ? '9+' : unread}</Text>
+      </View>
+    ) : null}
+  </View>
+);
 const web = Platform.OS === 'web';
 
 // Web: each page is a browser history entry, so the browser back/forward arrows work and a refresh keeps the page.
@@ -91,7 +107,7 @@ function Shell() {
     () => ({
       go: (name, params = {}) => show([...stackRef.current, { name, params }]),
       back: () => (web ? window.history.back() : setStack((s) => (s.length > 1 ? s.slice(0, -1) : s))),
-      tab: (name) => show([{ name, params: {} }]),
+      tab: (name, params = {}) => show([{ name, params }]),
     }),
     [show],
   );
@@ -207,13 +223,15 @@ function Shell() {
                       key={name}
                       onPress={open}
                       accessibilityRole="tab"
+                      accessibilityLabel={name === 'inbox' ? `Notifications${unread ? `, ${unread} unread` : ''}` : undefined}
                       accessibilityState={{ selected: active }}
-                      style={({ hovered }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: active || hovered ? 'rgba(255,255,255,0.14)' : 'transparent' })}
+                      style={({ hovered }) => ({ minHeight: 40, paddingHorizontal: name === 'inbox' ? 11 : 14, borderRadius: 999, justifyContent: 'center', backgroundColor: active || hovered ? 'rgba(255,255,255,0.14)' : 'transparent' })}
                     >
-                      <Text style={{ fontSize: 15, fontWeight: active ? '600' : '500', color: '#fff' }}>
-                        {label}
-                        {name === 'inbox' && unread ? <Text style={{ color: '#F3B8C9', fontWeight: '600' }}> {unread}</Text> : null}
-                      </Text>
+                      {name === 'inbox' ? (
+                        <Bell unread={unread} />
+                      ) : (
+                        <Text style={{ fontSize: 15, fontWeight: active ? '600' : '500', color: '#fff' }}>{label}</Text>
+                      )}
                     </Pressable>
                   );
                 })
@@ -245,7 +263,7 @@ function Shell() {
                 >
                   <View style={{ position: 'absolute', top: 0, left: 10, right: 10, height: 2, backgroundColor: active ? colors.primary : 'transparent' }} />
                   <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: active ? '600' : '500', color: active ? colors.primary : colors.muted }}>
-                    {label}
+                    {SHORT[name] || label}
                   </Text>
                   {name === 'inbox' && unread ? <View style={{ position: 'absolute', top: 10, right: '22%', minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '600' }}>{unread}</Text></View> : null}
                 </Pressable>

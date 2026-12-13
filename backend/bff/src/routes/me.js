@@ -23,7 +23,8 @@ r.get('/me', async (req, res) => {
 r.get('/me/bookings', async (req, res) => {
   res.json(
     await q(
-      `SELECT b.*, r.origin_name, r.dest_name, r.depart_at, r.status AS ride_status, u.name AS driver_name, e.status AS payment_status
+      `SELECT b.*, r.origin_name, r.dest_name, r.depart_at, r.status AS ride_status, u.name AS driver_name, e.status AS payment_status,
+              e.paid_amount, e.refunded_amount, r.distance_km, r.fuel_cost_per_km, r.toll_total
        FROM bookings b JOIN rides r ON r.id = b.ride_id JOIN users u ON u.id = r.driver_id
        LEFT JOIN escrow_payments e ON e.booking_id = b.id
        WHERE b.passenger_id = $1 ORDER BY r.depart_at DESC`,

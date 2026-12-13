@@ -5,7 +5,7 @@ import { initStores, closeStores, q } from './db.js';
 import { createApp } from './app.js';
 import { initRealtime } from './realtime.js';
 import { startKafka } from './kafka.js';
-import { handlers } from './events.js';
+import { handlers, remindUpcoming } from './events.js';
 import { loadUser, canViewRide } from './rides-store.js';
 import { m } from './metrics.js';
 
@@ -26,6 +26,9 @@ setInterval(async () => {
   const [r] = await q(`SELECT count(*)::int AS n FROM rides WHERE status = 'active'`).catch(() => [{ n: 0 }]);
   m.activeTrips.set(r.n);
 }, 5000).unref();
+
+// Trip reminders about an hour before each passenger's pickup (deduplicated in Redis).
+setInterval(() => remindUpcoming().catch((e) => log.warn({ err: e.message }, 'reminders failed')), 60_000).unref();
 
 server.listen(cfg.port, '0.0.0.0', () => log.info(`RideSync BFF on http://localhost:${cfg.port}`));
 

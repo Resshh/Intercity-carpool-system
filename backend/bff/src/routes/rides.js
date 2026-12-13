@@ -10,6 +10,7 @@ import { loadRide, canViewRide, activeBookings } from '../rides-store.js';
 import { quoteFare, defaultFuelCostPerKm } from '../fare.js';
 import { allowedStops } from '../ai/stops.js';
 import { produce, T } from '../kafka.js';
+import { razorpayEnabled, settleRefunds } from '../razorpay.js';
 
 const r = Router();
 const asDriver = requireRideDriver(loadRide);
@@ -102,6 +103,7 @@ r.get('/rides/:id', async (req, res) => {
 });
 
 r.post('/rides/:id/book', async (req, res) => {
+  if (razorpayEnabled()) throw new HttpError(402, 'Pay with Razorpay to book: use /payments/order');
   const b = parse(
     z.object({ pickup: townName, drop: townName, seats: z.number().int().min(1).max(6).default(1), luggage: z.enum(['none', 'small', 'medium', 'large']).default('small') }),
     req.body,
@@ -125,6 +127,7 @@ r.post('/rides/:id/complete', asDriver, async (req, res) => {
     );
     await c.query(`UPDATE rides SET status = 'completed' WHERE id = $1`, [req.ride.id]);
   });
+  await settleRefunds((await q('SELECT id FROM bookings WHERE ride_id = $1', [req.ride.id])).map((b) => b.id));
   res.json({ id: req.ride.id, status: 'completed' });
 });
 
@@ -135,6 +138,7 @@ r.post('/rides/:id/cancel', asDriver, async (req, res) => {
     await c.query(`UPDATE bookings SET status = 'cancelled' WHERE ride_id = $1`, [req.ride.id]);
     await c.query(`UPDATE rides SET status = 'cancelled' WHERE id = $1`, [req.ride.id]);
   });
+  await settleRefunds((await q('SELECT id FROM bookings WHERE ride_id = $1', [req.ride.id])).map((b) => b.id));
   res.json({ id: req.ride.id, status: 'cancelled' });
 });
 

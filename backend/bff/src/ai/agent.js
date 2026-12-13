@@ -7,7 +7,9 @@ import { generate } from './gemini.js';
 import { towns } from '../routing.js';
 import { searchRides } from '../search.js';
 import { findConnections } from './connections.js';
-import { bookSeat } from '../booking-ops.js';
+import { bookSeat, quoteBooking } from '../booking-ops.js';
+import { loadRide } from '../rides-store.js';
+import { razorpayEnabled } from '../razorpay.js';
 import { geocode } from './geocode.js';
 import { detourQuote, requestDetour } from './detour.js';
 import { m } from '../metrics.js';
@@ -21,7 +23,7 @@ const int = (description) => ({ type: 'integer', description });
 const tools = [
   { name: 'search_rides', description: 'Direct rides between two towns. Use town names from the known list.', parametersJsonSchema: { type: 'object', properties: { from: str('pickup town'), to: str('drop town'), date: str('YYYY-MM-DD, optional'), seats: int('seats needed, default 1') }, required: ['from', 'to'] } },
   { name: 'find_connecting_rides', description: 'Two-car journeys with a transfer town, for when no direct ride fits.', parametersJsonSchema: { type: 'object', properties: { from: str('start town'), to: str('final town'), date: str('YYYY-MM-DD, optional'), seats: int('seats, default 1') }, required: ['from', 'to'] } },
-  { name: 'book_seat', description: 'Book seats on a ride. ONLY after the user explicitly confirmed this exact booking.', parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup: str('pickup stop name'), drop: str('drop stop name'), seats: int('seats, default 1') }, required: ['ride_id', 'pickup', 'drop'] } },
+  { name: 'book_seat', description: 'Get this booking ready. When payment is required it is NOT booked yet: the app shows a pay button. ONLY after the user explicitly confirmed this exact booking.', parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup: str('pickup stop name'), drop: str('drop stop name'), seats: int('seats, default 1') }, required: ['ride_id', 'pickup', 'drop'] } },
   { name: 'get_detour_quote', description: "Price and delay for the driver to pick the user up at a place that is off the ride's route.", parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup_place: str('place name, e.g. "Pandalam" or a village'), drop_stop: str("one of the ride's stops") }, required: ['ride_id', 'pickup_place', 'drop_stop'] } },
   { name: 'request_detour', description: 'Send the detour request to the driver and passengers. ONLY after the user confirmed the quoted price.', parametersJsonSchema: { type: 'object', properties: { ride_id: int('ride id'), pickup_place: str('place name'), drop_stop: str('drop stop'), seats: int('seats, default 1') }, required: ['ride_id', 'pickup_place', 'drop_stop'] } },
 ];
@@ -46,6 +48,7 @@ Rules:
 - Use tools for every fact. Never invent rides, times, prices, drivers or ids.
 - If no direct ride fits, call find_connecting_rides and explain the two legs: times, wait at the transfer town, total cost.
 - Before book_seat or request_detour, summarise exactly what will happen (ride, stops, seats, price) and ask "Shall I book it?". Only call it after the user says yes.
+- If book_seat returns checkout, the seat is NOT booked and nothing is paid yet. Say the booking is ready and ask the user to tap "Review & pay" to pay with Razorpay. Never say it is booked, confirmed or held in escrow until the user has paid.
 - If the user's pickup is not on any route, offer a detour: call get_detour_quote, explain extra km, minutes and rupees, ask to confirm.
 - After request_detour: if driverAgent.autoAccepted is true, say the detour was accepted. Otherwise say the request was sent to the driver (and any passengers) to decide, and share the driver agent's recommendation and note. Never say the driver declined unless status is "rejected".
 - Prices are fair shares of fuel + tolls; mention they drop if more people join.
@@ -63,6 +66,14 @@ async function runTool(name, args, user, confirmed) {
       return { connections: await findConnections({ from: args.from, to: args.to, date: args.date, seats: args.seats || 1 }) };
     case 'book_seat': {
       if (!confirmed) return { error: 'Not confirmed. Ask the user to confirm this booking first.' };
+      if (razorpayEnabled()) {
+        // Never book unpaid: check the seat and price it, and let the app take the payment.
+        const { p, d, fare } = await quoteBooking(await loadRide(args.ride_id), user, { pickup: args.pickup, drop: args.drop, seats: args.seats || 1 });
+        return {
+          checkout: { rideId: args.ride_id, pickup: p.name, drop: d.name, seats: args.seats || 1, fare },
+          status: 'NOT BOOKED YET. The user must tap "Review & pay" below and pay with Razorpay; the seat is reserved only after payment.',
+        };
+      }
       const b = await bookSeat(user, args.ride_id, { pickup: args.pickup, drop: args.drop, seats: args.seats || 1 });
       return { booked: { bookingId: b.id, rideId: b.ride_id, pickup: b.pickup_stop, drop: b.drop_stop, seats: b.seats, fare: b.fare, payment: 'held in escrow until drop-off' } };
     }

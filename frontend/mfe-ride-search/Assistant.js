@@ -26,6 +26,15 @@ function ToolResult({ r, nav }) {
   if (r.error) return null;
   if (r.rides) return r.rides.map((ride) => <TripCard key={ride.id} ride={ride} onPress={() => nav.go('ride', { id: ride.id, pickup: ride.pickup.name, drop: ride.drop.name })} />);
   if (r.connections) return r.connections.map((c, i) => <Connection key={i} c={c} />);
+  // Assistant prepared a booking: payment happens on the ride page (review -> Razorpay), never in the chat.
+  if (r.checkout)
+    return (
+      <Card style={{ gap: 8, borderLeftWidth: 3, borderLeftColor: colors.primary }}>
+        <Text style={{ fontWeight: '600' }}>{r.checkout.pickup} → {r.checkout.drop} · {r.checkout.seats} seat{r.checkout.seats > 1 ? 's' : ''}</Text>
+        <Text style={{ color: colors.muted, fontSize: 14 }}>Not booked yet. The seat is reserved once you pay.</Text>
+        <Button title={`Review & pay ${money(r.checkout.fare)}`} onPress={() => nav.go('ride', { id: r.checkout.rideId, pickup: r.checkout.pickup, drop: r.checkout.drop, seats: r.checkout.seats })} style={{ alignSelf: 'flex-start' }} />
+      </Card>
+    );
   if (r.booked) return <Notice>Booked {r.booked.pickup} → {r.booked.drop} · {money(r.booked.fare)} ({r.booked.payment})</Notice>;
   if (r.quote) return <Notice tone="warn">Detour to {r.quote.pickup}: +{r.quote.extraKm} km, +{r.quote.extraMinutes} min, +{money(r.quote.extraFareRupees)}</Notice>;
   if (r.detour) return <Notice>Detour request sent. Driver's agent: {r.detour.driverAgent?.note || r.detour.status}</Notice>;
