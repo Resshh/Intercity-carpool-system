@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { api, useLoad, useSession, useSocketEvent, Screen, H2, P, Row, Badge, Button, TripCard, Loading, ErrorText, Notice, Text, day, colors } from '@ridesync/shared';
+import { api, useLoad, useSession, useSocketEvent, Screen, H2, P, Row, Badge, Button, TripCard, Loading, ErrorText, Notice, Text, Dropdown, day, colors } from '@ridesync/shared';
 
 const LUGGAGE_RANK = { small: 1, medium: 2, large: 3 };
 // Price dropdown. 'All' keeps the default order: earliest departure first.
@@ -12,44 +11,6 @@ const BY = {
   priceAsc: (a, b) => a.pricePerSeat - b.pricePerSeat,
   priceDesc: (a, b) => b.pricePerSeat - a.pricePerSeat,
 };
-
-/** Outlined button that opens a list of options. Shows just the label until something other than 'All' is picked. */
-function Dropdown({ label, options, value, onChange, open, setOpen }) {
-  const on = value !== options[0][0];
-  const current = options.find(([k]) => k === value)[1];
-  return (
-    <View>
-      <Pressable
-        onPress={() => setOpen(!open)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={({ hovered }) => ({
-          flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1,
-          borderColor: on ? colors.primary : '#D9DCE3', backgroundColor: on ? colors.accentSoft : hovered ? colors.field : colors.bg,
-        })}
-      >
-        <Text style={{ fontSize: 14, fontWeight: '500', color: on ? colors.primary : colors.ink }}>{on ? `${label}: ${current}` : label}</Text>
-        {/* Chevron drawn from two borders; flips when open. */}
-        <View style={{ width: 7, height: 7, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: on ? colors.primary : colors.ink, transform: [{ translateY: open ? 2 : -2 }, { rotate: open ? '-135deg' : '45deg' }] }} />
-      </Pressable>
-      {open ? (
-        <View accessibilityRole="menu" style={{ marginTop: 4, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' }}>
-          {options.map(([k, text]) => (
-            <Pressable
-              key={k}
-              accessibilityRole="menuitem"
-              accessibilityState={{ selected: value === k }}
-              onPress={() => (onChange(k), setOpen(false))}
-              style={({ hovered, pressed }) => ({ paddingVertical: 10, paddingHorizontal: 14, backgroundColor: hovered || pressed ? colors.field : colors.bg })}
-            >
-              <Text style={{ fontSize: 14, fontWeight: value === k ? '600' : '400' }}>{text}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 export default function Results({ nav, params }) {
   const { socket } = useSession();

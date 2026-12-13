@@ -153,6 +153,45 @@ export const Logo = ({ size = 28, light }) => {
   );
 };
 
+/** Outlined button that opens a list of options ([key, text] pairs). Filter mode: shows just the label and is
+ *  highlighted once something other than the first option ('All') is picked. `always`: a required choice, always shows it. */
+export function Dropdown({ label, options, value, onChange, open, setOpen, always }) {
+  const on = !always && value !== options[0][0];
+  const current = options.find(([k]) => k === value)?.[1];
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={({ hovered }) => ({
+          flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1,
+          borderColor: on ? colors.primary : '#D9DCE3', backgroundColor: on ? colors.accentSoft : hovered ? colors.field : colors.bg,
+        })}
+      >
+        <Text style={{ fontSize: 14, fontWeight: '500', color: on ? colors.primary : colors.ink }}>{on || always ? `${label}: ${current ?? 'choose'}` : label}</Text>
+        {/* Chevron drawn from two borders; flips when open. */}
+        <View style={{ width: 7, height: 7, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: on ? colors.primary : colors.ink, transform: [{ translateY: open ? 2 : -2 }, { rotate: open ? '-135deg' : '45deg' }] }} />
+      </Pressable>
+      {open ? (
+        <View accessibilityRole="menu" style={{ marginTop: 4, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' }}>
+          {options.map(([k, text]) => (
+            <Pressable
+              key={k}
+              accessibilityRole="menuitem"
+              accessibilityState={{ selected: value === k }}
+              onPress={() => (onChange(k), setOpen(false))}
+              style={({ hovered, pressed }) => ({ paddingVertical: 10, paddingHorizontal: 14, backgroundColor: hovered || pressed ? colors.field : colors.bg })}
+            >
+              <Text style={{ fontSize: 14, fontWeight: value === k ? '600' : '400' }}>{text}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Keyboard for a suggestion list under a text field: Up/Down move the highlight, Enter picks it, Escape closes.
  *  The highlight resets whenever the list changes. Pass onKeyPress to the TextInput; highlight hits[active]. */
 export function useSuggestKeys(hits, onPick, onClose) {

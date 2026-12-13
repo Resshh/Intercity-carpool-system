@@ -1,14 +1,16 @@
 import { useCallback, useState } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import {
-  api, useLoad, useSession, useSocketEvent, Map, Screen, Card, H1, H2, P, Row, Chip, Button, Timeline, Avatar, Verified, Luggage, Loading, ErrorText, Notice,
-  money, day, colors, Text } from '@ridesync/shared';
+  api, useLoad, useSession, useSocketEvent, Map, Screen, Card, H1, H2, P, Row, Chip, Button, Timeline, Avatar, Verified, Luggage, Loading, ErrorText, Notice, Dropdown,
+  money, day, time, colors, Text } from '@ridesync/shared';
 
 export default function RideDetails({ nav, params }) {
   const { socket } = useSession();
   const [pickup, setPickup] = useState(params.pickup);
   const [drop, setDrop] = useState(params.drop);
   const [luggage, setLuggage] = useState('small');
+  const [openMenu, setOpenMenu] = useState(null); // 'pickup' | 'drop'
+  const menu = (name) => ({ open: openMenu === name, setOpen: (o) => setOpenMenu(o ? name : null) });
   const [booking, setBooking] = useState({ busy: false, error: null });
   const seats = params.seats || 1;
   const { data: ride, error, reload, setData } = useLoad(() => api(`/rides/${params.id}`, { query: { pickup, drop, seats } }), [params.id, pickup, drop, seats]);
@@ -31,7 +33,14 @@ export default function RideDetails({ nav, params }) {
   };
 
   const q = ride.quote;
-  const stopNames = ride.stops.map((s) => s.name);
+  // Pickup: any stop but the last. Drop-off: only stops after the pickup (moving the pickup past it picks the next stop).
+  const opt = (s) => [s.name, `${s.name} · ${time(s.eta)}`];
+  const pi = ride.stops.findIndex((s) => s.name === pickup);
+  const choosePickup = (n) => {
+    const i = ride.stops.findIndex((s) => s.name === n);
+    setPickup(n);
+    if (ride.stops.findIndex((s) => s.name === drop) <= i) setDrop(ride.stops[i + 1].name);
+  };
   const map = (
     <Map
       height={wide ? 420 : 240}
@@ -57,14 +66,10 @@ export default function RideDetails({ nav, params }) {
           }))}
         />
       </Card>
-      <Card style={{ gap: 8 }}>
-        <Text style={{ fontWeight: '600' }}>Pickup</Text>
-        <Row style={{ flexWrap: 'wrap' }}>
-          {stopNames.slice(0, -1).map((n) => <Chip key={n} label={n} active={n === pickup} onPress={() => setPickup(n)} />)}
-        </Row>
-        <Text style={{ fontWeight: '600' }}>Drop-off</Text>
-        <Row style={{ flexWrap: 'wrap' }}>
-          {stopNames.slice(1).map((n) => <Chip key={n} label={n} active={n === drop} onPress={() => setDrop(n)} />)}
+      <Card style={{ gap: 10 }}>
+        <Row style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <Dropdown always label="Pickup" options={ride.stops.slice(0, -1).map(opt)} value={pickup} onChange={choosePickup} {...menu('pickup')} />
+          <Dropdown always label="Drop-off" options={ride.stops.slice(pi + 1 || 1).map(opt)} value={drop} onChange={setDrop} {...menu('drop')} />
         </Row>
       </Card>
       <Card style={{ gap: 10 }}>
